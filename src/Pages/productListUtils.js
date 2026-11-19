@@ -2,7 +2,8 @@ export const matchesProductSearch = (
   product,
   searchInput,
   filterByApproved,
-  filterByDealOfDay
+  filterByDealOfDay,
+  filterByCategory = ""
 ) => {
   const normalizedSearch = (searchInput || "").toLowerCase();
 
@@ -21,9 +22,14 @@ export const matchesProductSearch = (
     filterByDealOfDay === "" ||
     String(product?.dealOfDay ?? "") === filterByDealOfDay;
 
+  const categoryMatch =
+    !filterByCategory ||
+    String(productCategory).trim().toLowerCase() === filterByCategory.trim().toLowerCase();
+
   return (
     (productNameMatch || productCategoryMatch) &&
     approvedMatch &&
-    dealOfDayMatch
+    dealOfDayMatch &&
+    categoryMatch
   );
 };

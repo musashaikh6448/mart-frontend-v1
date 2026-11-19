@@ -1,0 +1,204 @@
+import React, { useContext, useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import axios from "axios";
+import { Context } from "./Context";
+import { Base_Url, customerWishlistAPI } from "./Apis";
+import "../Assets/Styles/ProductCard.css";
+import { FaHeart, FaRegHeart, FaStar, FaShoppingCart, FaBolt } from "react-icons/fa";
+import { getProductDisplayName, getProductImageUrls } from "../Pages/mainProductUtils";
+import emptyCartImg from "../Assets/Images/emptyCart.jpg";
+
+const ProductCard = ({ product, index }) => {
+  const navigate = useNavigate();
+  const { handleAddToCart, handleBuyNow } = useContext(Context);
+  const [isInWishlist, setIsInWishlist] = useState(false);
+  const [imgError, setImgError] = useState(false);
+
+  const customerToken = localStorage.getItem("customerToken");
+
+  // Check wishlist state from localStorage
+  useEffect(() => {
+    try {
+      const savedWishlist = JSON.parse(localStorage.getItem("customerWishlist") || "[]");
+      setIsInWishlist(savedWishlist.includes(product?._id));
+    } catch (e) {
+      setIsInWishlist(false);
+    }
+  }, [product?._id]);
+
+  if (!product) return null;
+
+  const displayName = getProductDisplayName(product) || "Product";
+  const images = getProductImageUrls(product);
+  const primaryImage = (!imgError && images.length > 0) ? images[0] : emptyCartImg;
+  const secondaryImage = (!imgError && images.length > 1) ? images[1] : primaryImage;
+
+  const offerPrice = Number(product?.offerPrice || 0);
+  const mrp = Number(product?.mrp || 0);
+  const hasDiscount = mrp > offerPrice && mrp > 0;
+  const discountPercent = hasDiscount ? Math.round(((mrp - offerPrice) / mrp) * 100) : 0;
+
+  const isOutOfStock = product?.availableStockQty !== undefined && product?.availableStockQty !== null && product?.availableStockQty <= 0;
+  const brandName = product?.productBrand || product?.productCategory || "";
+
+  // Wishlist toggle handler
+  const handleWishlistToggle = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const newStatus = !isInWishlist;
+    setIsInWishlist(newStatus);
+
+    try {
+      let savedWishlist = JSON.parse(localStorage.getItem("customerWishlist") || "[]");
+      if (newStatus) {
+        if (!savedWishlist.includes(product._id)) savedWishlist.push(product._id);
+      } else {
+        savedWishlist = savedWishlist.filter((id) => id !== product._id);
+      }
+      localStorage.setItem("customerWishlist", JSON.stringify(savedWishlist));
+
+      if (customerToken) {
+        if (newStatus) {
+          await axios.post(
+            `${Base_Url}${customerWishlistAPI}`,
+            { productId: product._id },
+            { headers: { Authorization: `Bearer ${customerToken}` } }
+          );
+        } else {
+          await axios.delete(
+            `${Base_Url}${customerWishlistAPI}/${product._id}`,
+            { headers: { Authorization: `Bearer ${customerToken}` } }
+          );
+        }
+      }
+    } catch (err) {
+      console.warn("Wishlist sync notice:", err);
+    }
+  };
+
+  const onCardClick = (e) => {
+    // Avoid triggering if action button clicked
+    if (e.target.closest("button")) return;
+    navigate(`/single-product/${product._id}`);
+  };
+
+  return (
+    <div className="product-card-item" onClick={onCardClick}>
+      {/* Top Badges */}
+      <div className="product-card-badge-left">
+        {hasDiscount && (
+          <span className="badge-discount-percent">{discountPercent}% OFF</span>
+        )}
+        {product?.dealOfDay && <span className="badge-deal-day">Deal</span>}
+        {isOutOfStock && <span className="badge-out-of-stock">Out of Stock</span>}
+      </div>
+
+      {/* Wishlist Button */}
+      <button
+        type="button"
+        className={`product-card-wishlist-btn ${isInWishlist ? "active" : ""}`}
+        onClick={handleWishlistToggle}
+        title={isInWishlist ? "Remove from wishlist" : "Add to wishlist"}
+      >
+        {isInWishlist ? <FaHeart /> : <FaRegHeart />}
+      </button>
+
+      {/* Image Wrapper */}
+      <div className="product-card-img-wrapper">
+        <Link to={`/single-product/${product._id}`} className="product-card-img-link">
+          <img
+            src={primaryImage}
+            alt={displayName}
+            className="product-card-img primary-img"
+            onError={() => setImgError(true)}
+            loading="lazy"
+          />
+          {images.length > 1 && (
+            <img
+              src={secondaryImage}
+              alt={`${displayName} hover`}
+              className="product-card-img hover-img"
+              loading="lazy"
+            />
+          )}
+        </Link>
+      </div>
+
+      {/* Content Body */}
+      <div className="product-card-body">
+        {brandName && (
+          <div className="product-card-brand-row">
+            <span className="product-card-brand-tag">{brandName}</span>
+          </div>
+        )}
+
+        <Link to={`/single-product/${product._id}`} className="product-card-title-link">
+          <h3 className="product-card-title" title={displayName}>
+            {displayName}
+          </h3>
+        </Link>
+
+        {/* Rating if available */}
+        {product?.rating > 0 && (
+          <div className="product-card-rating-row">
+            <span className="product-rating-pill">
+              {product.rating} <FaStar style={{ fontSize: "9px" }} />
+            </span>
+            {product?.numReviews > 0 && (
+              <span className="product-rating-count">({product.numReviews})</span>
+            )}
+          </div>
+        )}
+
+        {/* Price Row */}
+        <div className="product-card-price-row">
+          <span className="product-card-selling-price">
+            ₹{offerPrice.toLocaleString("en-IN")}
+          </span>
+          {hasDiscount && (
+            <>
+              <del className="product-card-original-mrp">
+                ₹{mrp.toLocaleString("en-IN")}
+              </del>
+              <span className="product-card-save-text">
+                Save ₹{(mrp - offerPrice).toLocaleString("en-IN")}
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* Action Button Group */}
+        <div className="product-card-btn-group">
+          <button
+            type="button"
+            className="btn-card-add-cart"
+            disabled={isOutOfStock}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleAddToCart(product, 1, index);
+            }}
+            title="Add to Cart"
+          >
+            <FaShoppingCart style={{ fontSize: "11px" }} /> Add
+          </button>
+
+          <button
+            type="button"
+            className="btn-card-buy-now"
+            disabled={isOutOfStock}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleBuyNow(product);
+            }}
+            title="Buy Now"
+          >
+            <FaBolt style={{ fontSize: "11px" }} /> Buy Now
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ProductCard;

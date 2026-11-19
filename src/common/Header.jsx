@@ -5,7 +5,7 @@ import logo from "../Assets/Images/TekiskyMartNewLogo-removebg-preview.png";
 import { CiHome } from "react-icons/ci";
 import { FaMicrophoneLines } from "react-icons/fa6";
 import ReactDOMServer from "react-dom/server";
-import { FaFacebookSquare, FaInstagram, FaMicrophone } from "react-icons/fa";
+import { FaFacebookSquare, FaInstagram, FaMicrophone, FaUser } from "react-icons/fa";
 import { IoCloseSharp } from "react-icons/io5";
 import { AiOutlineShoppingCart } from "react-icons/ai";
 import { useLocation } from "react-router-dom";
@@ -32,10 +32,11 @@ const speechToText = () => {
   });
 };
 
-const Header = () => {
+const Header = ({ onOpenLoginModal }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const token = localStorage.getItem("token");
+  const customerToken = localStorage.getItem("customerToken");
   const currentPath = location.pathname;
 
   const { cartItems } = useContext(Context);
@@ -225,6 +226,14 @@ const Header = () => {
     handleStaticAccordionToggle("/");
   };
 
+  const handleCustomerLogout = () => {
+    localStorage.removeItem("customerToken");
+    localStorage.removeItem("customerUser");
+    localStorage.removeItem("mobileNumber");
+    navigate("/");
+    handleStaticAccordionToggle("/");
+  };
+
   // const showNoResultsAlert = () => {
   //   setTimeout(() => {
   //     Swal.fire({
@@ -343,16 +352,45 @@ const Header = () => {
             <button
               className="action-btn"
               onClick={() => navigate("/shopping-cart")}
+              title="Cart"
             >
               <AiOutlineShoppingCart />
               <span className="count">{cartItems ? cartItems.length : 0}</span>
             </button>
+
             {token && (
+              <button className="action-btn" onClick={() => handleLogOut()} title="Logout Admin">
+                <IoIosLogOut />
+              </button>
+            )}
+
+            {!token && customerToken && (
               <>
-                <button className="action-btn" onClick={() => handleLogOut()}>
+                <button
+                  className="action-btn"
+                  onClick={() => navigate("/my-account")}
+                  title="My Account"
+                >
+                  <FaUser />
+                </button>
+                <button
+                  className="action-btn"
+                  onClick={handleCustomerLogout}
+                  title="Logout"
+                >
                   <IoIosLogOut />
                 </button>
               </>
+            )}
+
+            {!token && !customerToken && (
+              <button
+                className="action-btn"
+                onClick={() => (onOpenLoginModal ? onOpenLoginModal() : navigate("/user-login"))}
+                title="Login / Signup"
+              >
+                <FaUser />
+              </button>
             )}
           </div>
         </div>
@@ -394,6 +432,13 @@ const Header = () => {
                     Customer Support
                   </Link>
                 </li>
+                {customerToken && (
+                  <li className="menu-category">
+                    <Link to="/my-account" className="menu-title">
+                      My Account
+                    </Link>
+                  </li>
+                )}
               </>
             )}
 
@@ -718,6 +763,34 @@ const Header = () => {
                   }}
                 >
                   <Link to="/" className="menu-title">
+                    Logout Admin
+                  </Link>
+                </button>
+              </li>
+            </>
+          ) : customerToken ? (
+            <>
+              <li className="menu-category">
+                <button
+                  className="accordion-menu"
+                  data-accordion-btn
+                  onClick={() => handleStaticAccordionToggle("/my-account")}
+                >
+                  <Link to="/my-account" className="menu-title">
+                    My Account
+                  </Link>
+                </button>
+              </li>
+              <li className="menu-category">
+                <button
+                  className="accordion-menu"
+                  data-accordion-btn
+                  onClick={() => {
+                    handleStaticAccordionToggle("/")
+                    handleCustomerLogout()
+                  }}
+                >
+                  <Link to="/" className="menu-title" style={{ color: "#ef4444" }}>
                     Logout
                   </Link>
                 </button>
@@ -729,10 +802,21 @@ const Header = () => {
                 <button
                   className="accordion-menu"
                   data-accordion-btn
+                  onClick={() => handleStaticAccordionToggle("/user-login")}
+                >
+                  <Link to="/user-login" className="menu-title">
+                    Customer Login / Signup
+                  </Link>
+                </button>
+              </li>
+              <li className="menu-category">
+                <button
+                  className="accordion-menu"
+                  data-accordion-btn
                   onClick={() => handleStaticAccordionToggle("/login")}
                 >
-                  <Link to="/login" className="menu-title">
-                    Login
+                  <Link to="/login" className="menu-title" style={{ fontSize: "12px", color: "#64748b" }}>
+                    Admin / Seller Portal
                   </Link>
                 </button>
               </li>

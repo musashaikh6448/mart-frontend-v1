@@ -84,32 +84,42 @@ const DealOfTheDay = () => {
       <h2 className="deal-of-the-day-heading">Today's Special Deals</h2>
       <div className="deal-of-the-day-slider-container">
         <Slider {...sliderSettings}>
-          {products.map((product) => (
-            <div key={product._id} className="deal-of-the-day-card">
-             
-              <Link to={`/single-product/${product._id}`}>
-                <div className="card-image-wrapper">
-                  <img
-                    src={product.imageURL[0]}
-                    alt={product.productName}
-                    className="card-image"
-                  />
-                </div>
-              </Link>
-              <div className="card-details">
-                <Link to={`/single-product/${product._id}`}>
-                  <h4>{truncateProductName(product.productName)}</h4>
+          {products.map((product) => {
+            const offerPrice = Number(product?.offerPrice || 0);
+            const mrp = Number(product?.mrp || 0);
+            const hasDiscount = mrp > offerPrice && mrp > 0;
+            const discountPercent = hasDiscount ? Math.round(((mrp - offerPrice) / mrp) * 100) : 0;
+            const primaryImage = product?.imageURL?.[0] || "";
+
+            return (
+              <div key={product._id} className="deal-of-the-day-card">
+                <Link to={`/single-product/${product._id}`} className="deal-card-link">
+                  <div className="card-image-wrapper">
+                    {hasDiscount && (
+                      <span className="deal-card-badge">{discountPercent}% OFF</span>
+                    )}
+                    <img
+                      src={primaryImage}
+                      alt={product.productName}
+                      className="card-image"
+                      loading="lazy"
+                    />
+                  </div>
+                  <div className="card-details">
+                    <h4 className="deal-product-title" title={product.productName}>
+                      {product.productName}
+                    </h4>
+                    <div className="deal-price-row">
+                      <span className="real-price">₹{offerPrice.toLocaleString("en-IN")}</span>
+                      {hasDiscount && (
+                        <del className="deal-mrp-price">₹{mrp.toLocaleString("en-IN")}</del>
+                      )}
+                    </div>
+                  </div>
                 </Link>
-                <p>
-                  MRP: <del>₹{product.mrp}</del>
-                </p>
-                <p>
-                  Offer Price:{" "}
-                  <span className="real-price">₹{product.offerPrice}</span>
-                </p>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </Slider>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import "./App.css";
 import MyFooter from "./common/Footer";
@@ -27,10 +27,14 @@ import OrderBill from "./Pages/OrderBill";
 import ExcelUploader from "./Pages/ExcelUploader";
 import Customers from "./Pages/Customers";
 import ScrollToTopButton from "./common/ScrollToTopButton";
+import UserLogin from "./Pages/UserLogin";
+import MyAccount from "./Pages/MyAccount";
+import UserLoginModal from "./common/UserLoginModal";
 
 function App() {
   const navigate = useNavigate();
   const { singleItems } = useContext(Context);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
   // Get userRole from localStorage
   const userRole = localStorage.getItem("userRole");
@@ -48,17 +52,53 @@ function App() {
     }
   }, [singleItems, location.pathname, navigate]);
 
-  // Check if the current location is the login route
+  // Initial visitor popup check: display login popup only for unauthenticated, first-time visitors
+  useEffect(() => {
+    const isCustomerLoggedIn = Boolean(
+      localStorage.getItem("customerToken") || localStorage.getItem("customerUser")
+    );
+    const isAdminOrSeller = Boolean(
+      localStorage.getItem("token") || localStorage.getItem("userRole")
+    );
+    const hasSkippedGuest =
+      sessionStorage.getItem("guestSkipped") === "true" ||
+      localStorage.getItem("guestSkipped") === "true";
+
+    // If user is already logged in, admin, or previously skipped, never open popup
+    if (isCustomerLoggedIn || isAdminOrSeller || hasSkippedGuest) {
+      setIsAuthModalOpen(false);
+      return;
+    }
+
+    if (
+      location.pathname !== "/user-login" &&
+      location.pathname !== "/login"
+    ) {
+      setIsAuthModalOpen(true);
+    }
+  }, [location.pathname]);
+
+  // Check if the current location is a login route
   const hideHeaderFooter =
-    location.pathname === "/login";
+    location.pathname === "/login" || location.pathname === "/user-login";
 
   const hideFooter = location.pathname.includes("/order-bill/");
 
   return (
     <div className="App">
-      {!hideHeaderFooter && <Header />}
+      {!hideHeaderFooter && <Header onOpenLoginModal={() => setIsAuthModalOpen(true)} />}
+      
+      {/* Login Popup for initial launch & guest users */}
+      <UserLoginModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        onSuccess={() => setIsAuthModalOpen(false)}
+      />
+
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/user-login" element={<UserLogin />} />
+        <Route path="/my-account" element={<MyAccount />} />
         {userRole === "superadmin" && (
           <>
             <Route path="/create-user" element={<CreateUser />} />

@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useContext } from "react";
 import axios from "axios";
 import { FaMinus, FaPlus} from "react-icons/fa";
-import { useLocation, useParams } from "react-router-dom";
+import { useLocation, useParams, useNavigate } from "react-router-dom";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import "../Assets/Styles/SingleProduct.css"; // Import the CSS file
@@ -15,6 +15,7 @@ import { Base_Url } from "../common/Apis";
 const SingleProduct = () => {
   const { id } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [product, setProduct] = useState(null);
 
@@ -191,7 +192,12 @@ const SingleProduct = () => {
         text: "This product is currently out of stock.",
       });
     } else {
-      handleSingleCheckout(product);
+      const customerToken = localStorage.getItem("customerToken");
+      if (!customerToken) {
+        navigate(`/user-login?redirect=${encodeURIComponent("/sp-payment-step")}`);
+      } else {
+        handleSingleCheckout(product);
+      }
     }
   };
 

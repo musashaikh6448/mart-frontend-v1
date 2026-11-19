@@ -24,4 +24,24 @@ describe("matchesProductSearch", () => {
 
     expect(matchesProductSearch(product, "green", "", "")).toBe(true);
   });
+
+  it("filters products by category correctly", () => {
+    const product1 = {
+      productName: "Sony Headphones",
+      productCategory: "Electronics",
+      approved: true,
+      dealOfDay: false,
+    };
+    const product2 = {
+      productName: "Casual Shirt",
+      productCategory: "CLOTHES",
+      approved: true,
+      dealOfDay: false,
+    };
+
+    expect(matchesProductSearch(product1, "", "", "", "Electronics")).toBe(true);
+    expect(matchesProductSearch(product2, "", "", "", "Electronics")).toBe(false);
+    expect(matchesProductSearch(product2, "", "", "", "CLOTHES")).toBe(true);
+    expect(matchesProductSearch(product1, "", "", "", "")).toBe(true);
+  });
 });

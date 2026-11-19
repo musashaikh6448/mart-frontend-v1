@@ -1,0 +1,352 @@
+.my-account-page-wrapper {
+  background-color: #f8fafc;
+  min-height: 85vh;
+  padding: 30px 15px 60px 15px;
+}
+
+.my-account-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.my-account-header {
+  margin-bottom: 24px;
+}
+
+.my-account-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 4px 0;
+}
+
+.my-account-subtitle {
+  font-size: 14px;
+  color: #64748b;
+  margin: 0;
+}
+
+.my-account-grid {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 900px) {
+  .my-account-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Sidebar navigation */
+.my-account-sidebar {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.account-user-card {
+  padding: 20px;
+  background: linear-gradient(135deg, #004aad 0%, #003080 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.account-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.account-user-info h3 {
+  margin: 0 0 2px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.account-user-info p {
+  margin: 0;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.account-nav-list {
+  list-style: none;
+  padding: 8px 0;
+  margin: 0;
+}
+
+.account-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-left: 3px solid transparent;
+}
+
+.account-nav-item:hover {
+  background: #f1f5f9;
+  color: #004aad;
+}
+
+.account-nav-item.active {
+  background: #eff6ff;
+  color: #004aad;
+  border-left-color: #004aad;
+  font-weight: 600;
+}
+
+.account-nav-icon {
+  font-size: 18px;
+}
+
+.account-nav-item.logout-item {
+  color: #ef4444;
+  border-top: 1px solid #f1f5f9;
+  margin-top: 8px;
+}
+
+.account-nav-item.logout-item:hover {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+/* Main Content Area */
+.my-account-content-card {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.content-section-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 20px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Forms in Account */
+.account-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 640px) {
+  .account-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.account-field-group {
+  margin-bottom: 14px;
+}
+
+.account-field-group.full-width {
+  grid-column: 1 / -1;
+}
+
+.account-field-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 6px;
+}
+
+.account-field-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 14px;
+  color: #1e293b;
+  outline: none;
+}
+
+.account-field-input:focus {
+  border-color: #004aad;
+  box-shadow: 0 0 0 3px rgba(0, 74, 173, 0.12);
+}
+
+.account-field-input:disabled {
+  background: #f8fafc;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.account-btn-save {
+  background: #004aad;
+  color: #ffffff;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.account-btn-save:hover {
+  background: #003680;
+}
+
+/* Orders List */
+.orders-table-wrapper {
+  overflow-x: auto;
+}
+
+.account-orders-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.account-orders-table th {
+  background: #f8fafc;
+  padding: 12px 14px;
+  font-weight: 600;
+  color: #475569;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.account-orders-table td {
+  padding: 14px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #334155;
+}
+
+.order-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.order-badge.delivered {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.order-badge.pending,
+.order-badge.processing {
+  background: #fef9c3;
+  color: #854d0e;
+}
+
+.order-badge.cancelled {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* Address Cards Grid */
+.addresses-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.address-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 16px;
+  background: #ffffff;
+  position: relative;
+  transition: box-shadow 0.2s;
+}
+
+.address-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.address-card.is-default {
+  border-color: #004aad;
+  background: #f8faff;
+}
+
+.default-address-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 11px;
+  background: #004aad;
+  color: #ffffff;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.address-card-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0 0 6px 0;
+}
+
+.address-card-text {
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.5;
+  margin: 0 0 12px 0;
+}
+
+.address-card-actions {
+  display: flex;
+  gap: 10px;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 10px;
+}
+
+.address-action-btn {
+  background: none;
+  border: none;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  color: #004aad;
+  padding: 0;
+}
+
+.address-action-btn.delete-btn {
+  color: #ef4444;
+}
+
+.empty-account-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: #64748b;
+}
+
+.empty-account-icon {
+  font-size: 48px;
+  color: #cbd5e1;
+  margin-bottom: 12px;
+}

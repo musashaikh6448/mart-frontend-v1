@@ -7,6 +7,7 @@ import { IoIosAddCircle } from "react-icons/io";
 import { Context } from "../common/Context";
 import { Base_Url, getAllProductAPI } from "./Apis";
 import translations from "../common/Languages.json";
+import ProductCard from "./ProductCard";
 
 const CategoryPage = () => {
   const location = useLocation();
@@ -83,85 +84,11 @@ const CategoryPage = () => {
 
       <div className="product-grid">
         {categoryProducts.map((product, index) => (
-          <div className="showcase" key={product?._id}>
-            <div className="showcase-banner">
-              <Link
-                to={`/single-product/${product?._id}`}
-                className="showcase-title"
-              >
-                {product?.imageURL && (
-                  <>
-                    <img
-                      src={product.imageURL[0]}
-                      alt={product.productName}
-                      className="product-img default"
-                    />
-                    <img
-                      src={product.imageURL[1] || product.imageURL[0]}
-                      alt={product.productName}
-                      className="product-img hover"
-                    />
-                  </>
-                )}
-
-                <div className="showcase-actions">
-                  <button
-                    className="btn-action"
-                    onClick={() => handleBuyNow(product)}
-                  >
-                    <FaRegEye />
-                  </button>
-
-                  <button
-                    className="btn-action"
-                    onClick={() => {
-                      handleAddToCart(product, quantity, index);
-                    }}
-                  >
-                    <IoIosAddCircle />
-                  </button>
-                </div>
-              </Link>
-            </div>
-
-            <div className="showcase-content">
-              <Link
-                style={{ color: "black", fontSize: "15px" }}
-                to={`/single-product/${product?._id}`}
-                className="showcase-title"
-              >
-                <h6 className="product-name-short">
-                  {product?.productName && product.productName.length > 12
-                    ? `${product.productName.substring(0, 13)}...`
-                    : product?.productName}
-                </h6>
-              </Link>
-
-              <div className="price-box" style={{ display: "flex" }}>
-                <p
-                  className="price"
-                  style={{
-                    color: "red",
-                    marginLeft: "5px",
-                    fontSize: "18px",
-                    marginBottom: "0px",
-                  }}
-                >
-                  {`₹${product?.offerPrice}`}
-                  <del
-                    style={{
-                      color: "gray",
-                      marginLeft: "5px",
-                      textDecorationThickness: "1.6px",
-                    }}
-                  >
-                    {" "}
-                    {`₹${product?.mrp}`}
-                  </del>
-                </p>
-              </div>
-            </div>
-          </div>
+          <ProductCard
+            key={product?._id || index}
+            product={product}
+            index={index}
+          />
         ))}
       </div>
     </div>

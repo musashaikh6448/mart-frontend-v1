@@ -3,11 +3,12 @@ import { Col, Row } from "react-bootstrap";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Modal from "react-modal";
 import axios from "axios";
-import { Base_Url, saveOrderProductAPI } from "../common/Apis";
+import { Base_Url, saveOrderProductAPI, sendOtpAPI, verifyOtpAPI } from "../common/Apis";
 import { Context } from "../common/Context";
 import "../Assets/Styles/PaymentSteps.css";
 import { IoIosPhonePortrait } from "react-icons/io";
 import { FaWhatsapp } from "react-icons/fa";
+import { MdOutlineVerifiedUser } from "react-icons/md";
 
 const SpPaymentStep = () => { 
   const { id } = useParams();
@@ -33,22 +34,57 @@ const SpPaymentStep = () => {
   const [responseData, setResponseData] = useState([]);
 
   const navigate = useNavigate();
-  // const [formData, setFormData] = useState({
-  //   fullName: "",
-  //   phoneNumber: "",
-  //   AlternateNumber: "",
-  //   email: "",
-  //   houseNo: "",
-  //   area: "",
-  //   landMark: "",
-  //   pincode: "",
-  //   additionalAdd: "",
-  // });
   const [formData, setFormData] = useState(customerDetail);
   const [, setErrors] = useState({});
 
   const [modalIsOpen, setModalIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // OTP Verification States
+  const [isPhoneVerified, setIsPhoneVerified] = useState(false);
+  const [showOtpField, setShowOtpField] = useState(false);
+  const [enteredOtp, setEnteredOtp] = useState("");
+  const [otpTimer, setOtpTimer] = useState(60);
+  const [canResendOtp, setCanResendOtp] = useState(false);
+  const [otpLoading, setOtpLoading] = useState(false);
+
+  useEffect(() => {
+    const customerToken = localStorage.getItem("customerToken");
+    if (!customerToken) {
+      navigate(`/user-login?redirect=${encodeURIComponent(location.pathname)}`);
+      return;
+    }
+
+    try {
+      const customerUser = JSON.parse(localStorage.getItem("customerUser") || "{}");
+      if (customerUser && customerUser.mobileNumber) {
+        setFormData((prev) => ({
+          ...prev,
+          fullName: prev.fullName || customerUser.name || "",
+          phoneNumber: prev.phoneNumber || customerUser.mobileNumber || "",
+          AlternateNumber: prev.AlternateNumber || customerUser.alternateMobile || "",
+        }));
+        setIsPhoneVerified(true);
+      }
+    } catch (e) {
+      console.error("Error parsing customerUser:", e);
+    }
+  }, [navigate, location.pathname]);
+
+  useEffect(() => {
+    let interval = null;
+    if (showOtpField && otpTimer > 0) {
+      interval = setInterval(() => {
+        setOtpTimer((prev) => prev - 1);
+      }, 1000);
+    } else if (otpTimer === 0) {
+      setCanResendOtp(true);
+      if (interval) clearInterval(interval);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [showOtpField, otpTimer]);
 
   const openModal = () => {
     setModalIsOpen(true);
@@ -58,6 +94,106 @@ const SpPaymentStep = () => {
     setModalIsOpen(false);
   };
 
+  // Send OTP handler
+  const handleSendOtp = async () => {
+    if (!formData.phoneNumber || formData.phoneNumber.length !== 10) {
+      Swal.fire({
+        title: "Error!",
+        text: "Please enter a valid 10-digit WhatsApp number",
+        icon: "error",
+      });
+      return;
+    }
+
+    setOtpLoading(true);
+    try {
+      const response = await axios.post(`${Base_Url}${sendOtpAPI}`, {
+        mobileNumber: formData.phoneNumber,
+      });
+
+      if (response.data.success) {
+        setShowOtpField(true);
+        setEnteredOtp("");
+        setOtpTimer(60);
+        setCanResendOtp(false);
+        Swal.fire({
+          title: "OTP Sent!",
+          text: `A 6-digit OTP has been sent via SMS to +91 ${formData.phoneNumber}`,
+          icon: "info",
+          timer: 2500,
+          showConfirmButton: false,
+        });
+      } else {
+        Swal.fire({
+          title: "Error Sending OTP",
+          text: response.data.message || "Could not send OTP. Please try again.",
+          icon: "error",
+        });
+      }
+    } catch (error) {
+      console.error("Error sending OTP:", error);
+      Swal.fire({
+        title: "Failed to Send OTP",
+        text:
+          error?.response?.data?.message ||
+          "Network error while sending OTP. Please check the mobile number.",
+        icon: "error",
+      });
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  // Verify OTP handler
+  const handleVerifyOtp = async () => {
+    if (!enteredOtp || enteredOtp.trim().length < 4) {
+      Swal.fire({
+        title: "Invalid OTP",
+        text: "Please enter the 6-digit verification code sent to your phone",
+        icon: "warning",
+      });
+      return;
+    }
+
+    setOtpLoading(true);
+    try {
+      const verifyRes = await axios.post(`${Base_Url}${verifyOtpAPI}`, {
+        mobileNumber: formData.phoneNumber,
+        otp: enteredOtp.trim(),
+      });
+
+      if (verifyRes.data.success) {
+        setIsPhoneVerified(true);
+        setShowOtpField(false);
+        Swal.fire({
+          title: "Verified! 🎉",
+          text: "Mobile number verified successfully!",
+          icon: "success",
+          timer: 2000,
+          showConfirmButton: false,
+        });
+      } else {
+        Swal.fire({
+          title: "Verification Failed",
+          text: verifyRes.data.message || "Invalid OTP entered.",
+          icon: "error",
+        });
+      }
+    } catch (error) {
+      console.error("OTP verification error:", error);
+      Swal.fire({
+        title: "Verification Error",
+        text:
+          error?.response?.data?.message ||
+          "Failed to verify OTP. Please try again.",
+        icon: "error",
+      });
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  // Submit Order from Preview Modal
   const handleSubmit = async () => {
     setLoading(true);
     try {
@@ -70,15 +206,10 @@ const SpPaymentStep = () => {
         address: formData.additionalAdd,
         products: [],
         totalAmount: singleGrandTotal,
+        otp: enteredOtp.trim() || undefined,
       };
 
-      if (formData.phoneNumber.length !== 10) {
-        throw new Error("Please enter a valid 10-digit WhatsApp number");
-      }
-
-      
       const selectedProducts = [];
-
       let quantity = singleItems?.quantity ? singleItems?.quantity : 1;
 
       selectedProducts.push({
@@ -88,58 +219,72 @@ const SpPaymentStep = () => {
 
       payload.products = selectedProducts;
 
-      const response = await axios.post(
-        `
-    ${Base_Url}${saveOrderProductAPI}`,
+      const orderResponse = await axios.post(
+        `${Base_Url}${saveOrderProductAPI}`,
         payload
       );
-      const data = response?.data;
+      const data = orderResponse?.data;
       setResponseData(data);
-      if (data.success || response.status === 201) {
+
+      if (data.success || orderResponse.status === 201) {
+        closeModal();
         const orderId = data?.order?.orderId;
 
         Swal.fire({
-          title: "Order Successful",
-          html: `Your order Id: <b>${orderId}</b><br/> Your order has been placed successfully<br/> Our Team will contact you shortly.`,
+          title: "Order Placed Successfully! 🎉",
+          html: `Your Order ID: <b>${orderId}</b><br/>Your order has been placed successfully.<br/>Our Team will contact you shortly.`,
           icon: "success",
           confirmButtonText: "Okay",
         }).then(() => {
           navigate("/");
         });
       } else {
-        // Handle error if needed
-        console.error("Error fetching data:", data.error);
         Swal.fire({
-          title: "Network Error",
-          text: "There was a network error. Please try again.",
+          title: "Order Failed",
+          text: data.message || "Error while saving order.",
           icon: "error",
-          confirmButtonText: "Okay",
-          onClose: () => {
-            setCartItems([]);
-          },
         });
       }
     } catch (error) {
-      // Handle network error
-      console.error("Network error:", error);
+      console.error("Order submission error:", error);
       Swal.fire({
         title: "Network Error",
-        text: "There was a network error. Please try again.",
+        text:
+          error?.response?.data?.message ||
+          "There was an error placing the order. Please try again.",
         icon: "error",
-        confirmButtonText: "Okay",
-        onClose: () => {
-          setCartItems([]);
-        },
       });
     } finally {
-      setLoading(false); // Set loading to false when the request is complete
+      setLoading(false);
     }
   };
 
   const handleInputChange = (event) => {
     const { name, value } = event.target;
 
-    if (name === "phoneNumber" || name === "AlternateNumber") {
+    if (name === "phoneNumber") {
+      const numericValue = value.replace(/[^0-9-]/g, "");
+      const maxLength = 10;
+      const truncatedValue = numericValue.slice(0, maxLength);
+      const intValue = parseInt(truncatedValue, 10);
+      const isValidNumber = !isNaN(intValue) && intValue >= 0;
+
+      // If phone number changes, reset verification
+      if (truncatedValue !== formData.phoneNumber) {
+        setIsPhoneVerified(false);
+        setShowOtpField(false);
+        setEnteredOtp("");
+      }
+
+      setFormData((prevData) => ({
+        ...prevData,
+        phoneNumber: isValidNumber ? truncatedValue : "",
+      }));
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        [name]: isValidNumber ? "" : "Please enter a valid 10-digit number",
+      }));
+    } else if (name === "AlternateNumber") {
       const numericValue = value.replace(/[^0-9-]/g, "");
       const maxLength = 10;
       const truncatedValue = numericValue.slice(0, maxLength);
@@ -147,11 +292,7 @@ const SpPaymentStep = () => {
       const isValidNumber = !isNaN(intValue) && intValue >= 0;
       setFormData((prevData) => ({
         ...prevData,
-        [name]: isValidNumber ? truncatedValue : "",
-      }));
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        [name]: isValidNumber ? "" : "Please enter a valid 10-digit number",
+        AlternateNumber: isValidNumber ? truncatedValue : "",
       }));
     } else if (
       name === "aadharNumber" ||
@@ -199,62 +340,50 @@ const SpPaymentStep = () => {
       return;
     }
 
-    if (phoneNumber) {
-      swal({
-        title: "Are you sure?",
-        text: `This mobile number ${phoneNumber} is correct?`,
+    if (!isPhoneVerified) {
+      Swal.fire({
+        title: "Mobile Verification Required",
+        text: "Please verify your mobile number with OTP before proceeding to checkout.",
         icon: "warning",
-        dangerMode: true,
-        buttons: {
-          cancel: "No",
-          confirm: "Yes",
-        },
-      }).then((result) => {
-        if (result) {
-          // User clicked on confirm button
-          var requiredFields = [
-            "phoneNumber",
-            "fullName",
-            "landMark",
-            "pincode",
-            "additionalAdd",
-          ];
-
-          let hasError = false;
-
-          requiredFields.forEach((field) => {
-            if (!formData[field]) {
-              setErrors((prevErrors) => ({
-                ...prevErrors,
-                [field]: " ",
-              }));
-              hasError = true;
-            }
-          });
-
-          if (hasError) {
-            Swal.fire({
-              title: "Warning!",
-              text: "All mandatory fields are required",
-              icon: "error",
-            });
-          } else {
-            // Call your openModal function only if there are no errors
-            openModal();
-          }
-        } else {
-          // User clicked on cancel button or closed the modal
-          // You can add any additional actions or leave it empty
+        confirmButtonText: "Verify Now",
+      }).then(() => {
+        if (!showOtpField) {
+          handleSendOtp();
         }
       });
-    } else {
+      return;
+    }
+
+    const requiredFields = [
+      "phoneNumber",
+      "fullName",
+      "landMark",
+      "pincode",
+      "additionalAdd",
+    ];
+
+    let hasError = false;
+    requiredFields.forEach((field) => {
+      if (!formData[field]) {
+        setErrors((prevErrors) => ({
+          ...prevErrors,
+          [field]: " ",
+        }));
+        hasError = true;
+      }
+    });
+
+    if (hasError) {
       Swal.fire({
-        title: "Oops!",
-        text: "Mobile number is required",
+        title: "Warning!",
+        text: "All mandatory fields are required",
         icon: "error",
       });
+    } else {
+      openModal();
     }
   };
+
 
   const handlePrevious = () => {
     //  setSingleItems({})
@@ -312,15 +441,84 @@ const SpPaymentStep = () => {
                     </div>
                   </Col>
                   <Col xs={12} md={6} xl={6}>
-                    <input
-                      type="number"
-                      className="MyInput"
-                      placeholder="Enter Your WhatsApp Number"
-                      name="phoneNumber"
-                      value={formData.phoneNumber}
-                      onChange={handleInputChange}
-                    />
+                    <div className="phone-input-wrapper">
+                      <input
+                        type="number"
+                        className="MyInput phone-input-field"
+                        placeholder="Enter Your WhatsApp Number"
+                        name="phoneNumber"
+                        value={formData.phoneNumber}
+                        onChange={handleInputChange}
+                      />
+                      {isPhoneVerified ? (
+                        <span className="phone-verified-badge">
+                          <MdOutlineVerifiedUser style={{ fontSize: "16px" }} /> Verified
+                        </span>
+                      ) : (
+                        formData.phoneNumber &&
+                        formData.phoneNumber.length === 10 && (
+                          <button
+                            type="button"
+                            className="verify-phone-btn"
+                            onClick={handleSendOtp}
+                            disabled={otpLoading}
+                          >
+                            {otpLoading ? "Sending..." : "Verify"}
+                          </button>
+                        )
+                      )}
+                    </div>
+
+                    {/* Inline OTP Verification Box */}
+                    {showOtpField && !isPhoneVerified && (
+                      <div className="inline-otp-card">
+                        <div className="inline-otp-title">
+                          <span>Enter 6-digit OTP sent via SMS:</span>
+                        </div>
+                        <div className="inline-otp-row">
+                          <input
+                            type="text"
+                            maxLength={6}
+                            value={enteredOtp}
+                            onChange={(e) => {
+                              const val = e.target.value
+                                .replace(/[^0-9]/g, "")
+                                .slice(0, 6);
+                              setEnteredOtp(val);
+                            }}
+                            placeholder="------"
+                            className="inline-otp-input"
+                            autoFocus
+                          />
+                          <button
+                            type="button"
+                            className="inline-otp-submit-btn"
+                            onClick={handleVerifyOtp}
+                            disabled={otpLoading || enteredOtp.length < 4}
+                          >
+                            {otpLoading ? "Verifying..." : "Verify OTP"}
+                          </button>
+                        </div>
+                        <div className="inline-otp-footer">
+                          <span>
+                            {otpTimer > 0 ? (
+                              `Resend in ${otpTimer}s`
+                            ) : (
+                              <button
+                                type="button"
+                                className="inline-otp-resend"
+                                onClick={handleSendOtp}
+                                disabled={otpLoading}
+                              >
+                                Resend OTP
+                              </button>
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </Col>
+
                   <Col xs={12} md={4} xl={4}>
                     {" "}
                     <div className="Formlabel">
@@ -546,6 +744,8 @@ const SpPaymentStep = () => {
             </div>
           </div>
         </Modal>
+
+
         {showPopup && (
           <div className="popup-overlay" onClick={() => setShowPopup(false)}>
             <div className="popup-container">

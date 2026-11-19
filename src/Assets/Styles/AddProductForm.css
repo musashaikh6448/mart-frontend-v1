@@ -498,8 +498,9 @@
 }
 .custom-filter-container{
   display: flex;
-  justify-content:space-evenly;
-  gap: 50px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 20px;
   align-items: center;
 }
 

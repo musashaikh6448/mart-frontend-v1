@@ -161,7 +161,14 @@ const ShoppingCart = () => {
 
             <button
               disabled={cartSubTotal === 0 || isNaN(cartSubTotal) || cartItems.length <= 0}
-              onClick={() => navigate("/payment-step")}
+              onClick={() => {
+                const customerToken = localStorage.getItem("customerToken");
+                if (!customerToken) {
+                  navigate("/user-login?redirect=/payment-step");
+                } else {
+                  navigate("/payment-step");
+                }
+              }}
               className="proceed-checkout-btn"
               type="button"
             >

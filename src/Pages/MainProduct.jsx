@@ -13,6 +13,7 @@ import {
   getProductImageUrls,
   normalizeProducts,
 } from "./mainProductUtils";
+import ProductCard from "../common/ProductCard";
 
 const ProductMain = () => {
   const location = useLocation();
@@ -106,82 +107,11 @@ const ProductMain = () => {
             <div className="product-grid">
               {getCategoryProducts(category, window.innerWidth <= 768).map(
                 (product, index) => (
-                  <div className="showcase" key={product?._id}>
-                    <div
-                      className="showcase-banner"
-                      onClick={() => handleBuyNow(product)}
-                    >
-                      {getProductImageUrls(product).length > 0 && (
-                        <>
-                          <img
-                            src={getProductImageUrls(product)[0]}
-                            alt={getProductDisplayName(product)}
-                            className="product-img default"
-                          />
-                          <img
-                            src={getProductImageUrls(product)[1] || getProductImageUrls(product)[0]}
-                            alt={getProductDisplayName(product)}
-                            className="product-img hover"
-                          />
-                        </>
-                      )}
-
-                      <div className="showcase-actions">
-                        <button
-                          className="btn-action"
-                          onClick={() => handleBuyNow(product)}
-                        >
-                          <FaRegEye />
-                        </button>
-
-                        <button
-                          className="btn-action"
-                          onClick={() => {
-                            handleAddToCart(product, quantity, index);
-                          }}
-                        >
-                          <IoIosAddCircle />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="showcase-content">
-                      <Link
-                        style={{ color: "black", fontSize: "15px" }}
-                        to={`/single-product/${product?._id}`}
-                        className="showcase-title"
-                      >
-                        <h6 className="product-name-short">
-                          {getProductDisplayName(product).length > 12
-                            ? `${getProductDisplayName(product).substring(0, 13)}...`
-                            : getProductDisplayName(product)}
-                        </h6>
-                      </Link>
-
-                      <div className="price-box" style={{ display: "flex" }}>
-                        <p
-                          className="price"
-                          style={{
-                            color: "red",
-                            marginLeft: "5px",
-                            fontSize: "18px",
-                            marginBottom: "0px",
-                          }}
-                        >
-                          {`₹${product?.offerPrice}`}
-                          <del
-                            style={{
-                              color: "gray",
-                              marginLeft: "5px",
-                              textDecorationThickness: "1.6px",
-                            }}
-                          >
-                            {`₹${product?.mrp}`}
-                          </del>
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+                  <ProductCard
+                    key={product?._id || index}
+                    product={product}
+                    index={index}
+                  />
                 )
               )}
             </div>
