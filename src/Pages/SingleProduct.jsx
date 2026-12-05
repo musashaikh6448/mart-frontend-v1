@@ -10,6 +10,7 @@ import { Context } from "../common/Context";
 import { IoShareSocial } from "react-icons/io5";
 import Swal from "sweetalert2";
 import { Base_Url } from "../common/Apis";
+import emptyCartImg from "../Assets/Images/emptyCart.jpg";
 
 // SingleProduct component
 const SingleProduct = () => {
@@ -37,6 +38,7 @@ const SingleProduct = () => {
   }, [location.pathname, id]);
 
   useEffect(() => {
+    setSelectedImageIndex(0);
     setSingleItems((prev) => ({
       ...prev,
       quantity: 1,
@@ -209,9 +211,13 @@ const SingleProduct = () => {
         <div className="product-gallery-section">
           <div className="main-image-display">
             <img
-              src={imageURL?.[selectedImageIndex] || imageURL?.[0]}
+              src={imageURL?.[selectedImageIndex] || imageURL?.[0] || emptyCartImg}
               alt={productName}
               className="featured-product-image"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = emptyCartImg;
+              }}
             />
             {product.dealOfDay && (
               <span className="product-badge deal-badge">Deal of the Day</span>

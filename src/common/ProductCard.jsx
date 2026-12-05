@@ -16,6 +16,10 @@ const ProductCard = ({ product, index }) => {
 
   const customerToken = localStorage.getItem("customerToken");
 
+  useEffect(() => {
+    setImgError(false);
+  }, [product?._id, product?.imageURL]);
+
   // Check wishlist state from localStorage
   useEffect(() => {
     try {

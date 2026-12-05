@@ -8,10 +8,23 @@ import Swal from "sweetalert2";
 import { Button as BootstrapButton } from "react-bootstrap";
 import { CiSearch } from "react-icons/ci";
 import { HiOutlineClock } from "react-icons/hi";
-import { FaCheckCircle, FaFileExcel, FaDownload, FaUpload } from "react-icons/fa";
+import {
+  FaCheckCircle,
+  FaTimesCircle,
+  FaFileExcel,
+  FaDownload,
+  FaUpload,
+} from "react-icons/fa";
 import * as XLSX from "xlsx";
 import { Base_Url } from "../common/Apis";
-import { matchesProductSearch } from "./productListUtils";
+import {
+  getApprovalStatus,
+  getApprovalStatusLabel,
+  getBulkRowField,
+  getDealOfDayLabel,
+  matchesProductSearch,
+  resolvePreviewRowImages,
+} from "./productListUtils";
 
 Modal.setAppElement("#root"); 
 
@@ -41,10 +54,13 @@ const ProductList = () => {
   // Bulk product import state
   const [showBulkModal, setShowBulkModal] = useState(false);
   const [bulkFile, setBulkFile] = useState(null);
+  const [bulkImageFiles, setBulkImageFiles] = useState([]);
   const [parsedProducts, setParsedProducts] = useState([]);
   const [bulkUploading, setBulkUploading] = useState(false);
   const [bulkError, setBulkError] = useState("");
+  const [statusUpdating, setStatusUpdating] = useState(false);
   const fileInputRef = useRef(null);
+  const imageFilesInputRef = useRef(null);
 
   const [updatedProduct, setUpdatedProduct] = useState({
     productBrand: "",
@@ -64,6 +80,7 @@ const ProductList = () => {
     sellerInformation: "",
     dealOfDay: false, 
     approved: false, 
+    approvalStatus: "pending",
     imageURL: [], 
     size: "",
     color: "",
@@ -167,9 +184,12 @@ const ProductList = () => {
         manufactureDate: selectedProduct.manufactureDate,
         expiryDate: selectedProduct.expiryDate,
         sellerInformation: selectedProduct.sellerInformation,
-        dealOfDay: selectedProduct.dealOfDay,
-        approved: selectedProduct.approved,
-        imageURL: selectedProduct.imageURL,
+        dealOfDay: Boolean(selectedProduct.dealOfDay),
+        approved: Boolean(selectedProduct.approved),
+        approvalStatus: getApprovalStatus(selectedProduct),
+        imageURL: Array.isArray(selectedProduct.imageURL)
+          ? selectedProduct.imageURL
+          : [],
       });
     }
   }, [selectedProduct]);
@@ -193,59 +213,201 @@ const ProductList = () => {
   const handleUpdate = async () => {
     try {
       setLoading(true);
-      // Check if any required field is empty
-      // if (requiredFields.some((field) => !updatedProduct[field])) {
-      //   Swal.fire({
-      //     icon: "error",
-      //     title: "Validation Error",
-      //     text: "Please fill in all required fields.",
-      //   });
-      //   return;
-      // }
+      const token = localStorage.getItem("token");
+      const response = await axios.put(
+        `${Base_Url}/product/update/${selectedProduct?._id}`,
+        updatedProduct,
+        {
+          headers: {
+            Authorization: `${token}`,
+          },
+        }
+      );
 
-      // Send a request to update the product by ID
-      try {
-        const token = localStorage.getItem("token");
-        await axios.put(
-          `${Base_Url}/product/update/${selectedProduct?._id}`,
-          updatedProduct,
-          {
-            headers: {
-              Authorization: `${token}`,
-            },
-          }
-        );
-        // Handle success
-      } catch (error) {
-        console.error("Error updating product:", error);
-        // Handle error
-      }
+      const savedProduct = response?.data?.product || {
+        ...selectedProduct,
+        ...updatedProduct,
+      };
 
-      // Display SweetAlert on successful update
       Swal.fire({
         icon: "success",
         title: "Success!",
-        text: `${selectedProduct?.productName} has been updated successfully.`,
+        text: `${savedProduct?.productName || selectedProduct?.productName} has been updated successfully.`,
       });
 
-      // Close the modal and refresh the product list
       setShowModal(false);
-
-      setProducts(
-        products.map((product) =>
-          product._id === selectedProduct?._id
-            ? { ...product, ...updatedProduct }
-            : product
+      setProducts((prevProducts) =>
+        prevProducts.map((product) =>
+          product._id === selectedProduct?._id ? savedProduct : product
         )
       );
-
-      // Set isEditing to false after successful update
+      setSelectedProduct(savedProduct);
       setEditing(false);
     } catch (error) {
       console.error("Error updating product:", error);
-      // toast.error("Failed to update the product");
+      const errorMsg =
+        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        "Failed to update the product.";
+      Swal.fire({
+        icon: "error",
+        title: "Update Failed",
+        text: errorMsg,
+      });
     } finally {
-      setLoading(false); // Set loading to false after the update process, whether successful or not
+      setLoading(false);
+    }
+  };
+
+  const handleApprovalAction = async (targetStatus) => {
+    if (!selectedProduct?._id || statusUpdating) return;
+
+    const isApprove = targetStatus === "approved";
+    const result = await Swal.fire({
+      title: isApprove ? "Approve Product?" : "Reject Product?",
+      text: isApprove
+        ? `Are you sure you want to approve "${selectedProduct.productName}"? It will become visible to customers.`
+        : `Are you sure you want to reject "${selectedProduct.productName}"? It will be hidden from customers.`,
+      icon: isApprove ? "question" : "warning",
+      showCancelButton: true,
+      confirmButtonColor: isApprove ? "#198754" : "#dc3545",
+      cancelButtonColor: "#6c757d",
+      confirmButtonText: isApprove ? "Yes, Approve" : "Yes, Reject",
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      setStatusUpdating(true);
+      const token = localStorage.getItem("token");
+      const response = await axios.patch(
+        `${Base_Url}/product/${selectedProduct._id}/approval`,
+        { approvalStatus: targetStatus },
+        {
+          headers: {
+            Authorization: `${token}`,
+          },
+        }
+      );
+
+      const savedProduct = response?.data?.product || {
+        ...selectedProduct,
+        approvalStatus: targetStatus,
+        approved: targetStatus === "approved",
+      };
+
+      setSelectedProduct(savedProduct);
+      setProducts((prevProducts) =>
+        prevProducts.map((product) =>
+          product._id === savedProduct._id ? savedProduct : product
+        )
+      );
+
+      Swal.fire({
+        icon: "success",
+        title: isApprove ? "Product Approved!" : "Product Rejected!",
+        text:
+          response?.data?.message ||
+          `"${savedProduct.productName}" is now ${getApprovalStatusLabel(savedProduct)}.`,
+        timer: 2000,
+        showConfirmButton: false,
+      });
+    } catch (error) {
+      console.error("Error updating approval status:", error);
+      if (
+        error?.response?.data?.error === "Access denied. Invalid token." ||
+        error?.response?.status === 401
+      ) {
+        handleTokenError();
+        return;
+      }
+      Swal.fire({
+        icon: "error",
+        title: "Action Failed",
+        text:
+          error?.response?.data?.message ||
+          error?.response?.data?.error ||
+          "Failed to update product approval status.",
+      });
+    } finally {
+      setStatusUpdating(false);
+    }
+  };
+
+  const handleDealOfDayToggle = async (nextDealState) => {
+    if (!selectedProduct?._id || statusUpdating) return;
+
+    const result = await Swal.fire({
+      title: nextDealState
+        ? "Enable Deal of the Day?"
+        : "Disable Deal of the Day?",
+      text: nextDealState
+        ? `Mark "${selectedProduct.productName}" as an active Deal of the Day?`
+        : `Remove "${selectedProduct.productName}" from Deal of the Day?`,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: nextDealState ? "#198754" : "#dc3545",
+      cancelButtonColor: "#6c757d",
+      confirmButtonText: nextDealState ? "Yes, Enable (ON)" : "Yes, Disable (OFF)",
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      setStatusUpdating(true);
+      const token = localStorage.getItem("token");
+      const response = await axios.patch(
+        `${Base_Url}/product/${selectedProduct._id}/deal-of-day`,
+        { dealOfDay: nextDealState },
+        {
+          headers: {
+            Authorization: `${token}`,
+          },
+        }
+      );
+
+      const savedProduct = response?.data?.product || {
+        ...selectedProduct,
+        dealOfDay: nextDealState,
+      };
+
+      setSelectedProduct(savedProduct);
+      setProducts((prevProducts) =>
+        prevProducts.map((product) =>
+          product._id === savedProduct._id ? savedProduct : product
+        )
+      );
+
+      Swal.fire({
+        icon: "success",
+        title: nextDealState
+          ? "Deal of the Day Enabled!"
+          : "Deal of the Day Disabled!",
+        text:
+          response?.data?.message ||
+          `Deal of the Day is now ${getDealOfDayLabel(savedProduct)}.`,
+        timer: 2000,
+        showConfirmButton: false,
+      });
+    } catch (error) {
+      console.error("Error updating Deal of the Day:", error);
+      if (
+        error?.response?.data?.error === "Access denied. Invalid token." ||
+        error?.response?.status === 401
+      ) {
+        handleTokenError();
+        return;
+      }
+      Swal.fire({
+        icon: "error",
+        title: "Action Failed",
+        text:
+          error?.response?.data?.message ||
+          error?.response?.data?.error ||
+          "Failed to update Deal of the Day status.",
+      });
+    } finally {
+      setStatusUpdating(false);
     }
   };
 
@@ -413,6 +575,7 @@ const ProductList = () => {
           expiryDate: "2029-01-10",
           sellerInformation: "Tekisky Head Office",
           approved: true,
+          approvalStatus: "approved",
           dealOfDay: true,
           size: "",
           color: "Black",
@@ -439,6 +602,7 @@ const ProductList = () => {
           expiryDate: "2030-03-01",
           sellerInformation: "Tekisky Head Office",
           approved: true,
+          approvalStatus: "approved",
           dealOfDay: false,
           size: "L",
           color: "Navy Blue",
@@ -465,6 +629,7 @@ const ProductList = () => {
           expiryDate: "2025-06-01",
           sellerInformation: "Tekisky Head Office",
           approved: true,
+          approvalStatus: "approved",
           dealOfDay: true,
           size: "",
           color: "Brown",
@@ -485,6 +650,74 @@ const ProductList = () => {
     }
   };
 
+  const previewImageLookup = useMemo(() => {
+    if (!bulkImageFiles || bulkImageFiles.length === 0) return null;
+    const byExactName = new Map();
+    const byBaseName = new Map();
+    const byProductId = new Map();
+
+    bulkImageFiles.forEach((file) => {
+      const url = URL.createObjectURL(file);
+      const originalLower = (file.name || "").toLowerCase();
+      const dotIdx = originalLower.lastIndexOf(".");
+      const baseName = dotIdx > 0 ? originalLower.slice(0, dotIdx) : originalLower;
+
+      byExactName.set(originalLower, url);
+      if (!byBaseName.has(baseName)) {
+        byBaseName.set(baseName, url);
+      }
+
+      const productIdCandidate = baseName
+        .replace(/(?:[_-]\d+|\s*\(\d+\))$/, "")
+        .trim();
+      const candidates = Array.from(
+        new Set([baseName, productIdCandidate].filter(Boolean))
+      );
+      candidates.forEach((candidate) => {
+        const list = byProductId.get(candidate) || [];
+        list.push(url);
+        byProductId.set(candidate, list);
+      });
+    });
+
+    return { byExactName, byBaseName, byProductId };
+  }, [bulkImageFiles]);
+
+  useEffect(() => {
+    return () => {
+      if (previewImageLookup?.byExactName) {
+        previewImageLookup.byExactName.forEach((url) => URL.revokeObjectURL(url));
+      }
+    };
+  }, [previewImageLookup]);
+
+  const bulkImageStats = useMemo(() => {
+    let valid = 0;
+    let missing = 0;
+    let invalid = 0;
+    parsedProducts.forEach((row) => {
+      const res = resolvePreviewRowImages(row, previewImageLookup);
+      if (res.status === "valid") valid += 1;
+      else if (res.status === "invalid") invalid += 1;
+      else missing += 1;
+    });
+    return { valid, missing, invalid };
+  }, [parsedProducts, previewImageLookup]);
+
+  const resetBulkModalState = useCallback(() => {
+    setShowBulkModal(false);
+    setBulkFile(null);
+    setBulkImageFiles([]);
+    setParsedProducts([]);
+    setBulkError("");
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+    if (imageFilesInputRef.current) {
+      imageFilesInputRef.current.value = "";
+    }
+  }, []);
+
   const handleBulkFileChange = (e) => {
     const file = e.target.files[0];
     setBulkError("");
@@ -502,7 +735,38 @@ const ProductList = () => {
         const wb = XLSX.read(bstr, { type: "binary" });
         const wsname = wb.SheetNames[0];
         const ws = wb.Sheets[wsname];
-        const data = XLSX.utils.sheet_to_json(ws);
+        const data = XLSX.utils.sheet_to_json(ws, { defval: "" });
+
+        // Preserve hyperlinks on image columns if Excel cell displays text with a target URL
+        if (ws["!ref"] && data.length > 0) {
+          const range = XLSX.utils.decode_range(ws["!ref"]);
+          const imageHeaders = {};
+          const imageHeaderKeys = new Set([
+            "imageurl", "imageurls", "image", "images", "productimage",
+            "productimages", "img", "imgurl", "photo", "photos", "picture",
+            "pictures", "imagefile", "imagefiles", "thumbnail",
+          ]);
+          for (let c = range.s.c; c <= range.e.c; c++) {
+            const hCell = ws[XLSX.utils.encode_cell({ r: range.s.r, c })];
+            if (hCell && hCell.v !== undefined) {
+              const hName = String(hCell.v).trim();
+              if (imageHeaderKeys.has(hName.toLowerCase().replace(/[^a-z0-9]/g, ""))) {
+                imageHeaders[c] = hName;
+              }
+            }
+          }
+          for (let r = range.s.r + 1; r <= range.e.r; r++) {
+            const idx = r - (range.s.r + 1);
+            if (idx >= data.length) break;
+            Object.entries(imageHeaders).forEach(([cStr, hName]) => {
+              const cell = ws[XLSX.utils.encode_cell({ r, c: Number(cStr) })];
+              if (cell?.l?.Target && !/^https?:\/\//i.test(String(data[idx][hName] || ""))) {
+                data[idx][hName] = cell.l.Target;
+              }
+            });
+          }
+        }
+
         setParsedProducts(data);
       } catch (err) {
         console.error("Error parsing excel:", err);
@@ -511,6 +775,11 @@ const ProductList = () => {
       }
     };
     reader.readAsBinaryString(file);
+  };
+
+  const handleBulkImageFilesChange = (e) => {
+    const files = Array.from(e.target.files || []);
+    setBulkImageFiles(files);
   };
 
   const handleBulkUpload = async () => {
@@ -533,6 +802,12 @@ const ProductList = () => {
         formData.append("products", JSON.stringify(parsedProducts));
       }
 
+      if (bulkImageFiles.length > 0) {
+        bulkImageFiles.forEach((imgFile) => {
+          formData.append("images", imgFile);
+        });
+      }
+
       const response = await axios.post(
         `${Base_Url}/product/bulk-import`,
         formData,
@@ -545,17 +820,22 @@ const ProductList = () => {
       );
 
       setBulkUploading(false);
-      setShowBulkModal(false);
-      setBulkFile(null);
-      setParsedProducts([]);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
+      resetBulkModalState();
+
+      const warnings = response.data?.warnings || [];
+      const rowErrors = response.data?.errors || [];
+      const extraDetails = [];
+      if (warnings.length > 0) {
+        extraDetails.push(`${warnings.length} product(s) had no image and were saved without images.`);
+      }
+      if (rowErrors.length > 0) {
+        extraDetails.push(`${rowErrors.length} row(s) skipped due to validation errors (e.g., ${rowErrors[0]}).`);
       }
 
       Swal.fire({
-        icon: "success",
+        icon: rowErrors.length > 0 || warnings.length > 0 ? "info" : "success",
         title: "Products Imported!",
-        text: response.data.message || "Products added successfully!",
+        text: [response.data.message || "Products added successfully!", ...extraDetails].join(" "),
         confirmButtonColor: "#3085d6",
       });
 
@@ -648,8 +928,10 @@ const ProductList = () => {
               onChange={(e) => setFilterByApproved(e.target.value)}
             >
               <option value="">All</option>
-              <option value="true">Yes</option>
-              <option value="false">No</option>
+              <option value="true">Yes (Approved)</option>
+              <option value="false">No (Unapproved)</option>
+              <option value="pending">Pending</option>
+              <option value="rejected">Rejected</option>
             </select>
           </div>
           <div className="custom-filter">
@@ -684,7 +966,9 @@ const ProductList = () => {
           </tr>
         </thead>
         <tbody>
-          {filteredProducts.reverse().map((product) => (
+          {[...filteredProducts].reverse().map((product) => {
+            const approvalState = getApprovalStatus(product);
+            return (
             <tr key={product._id}>
               {/* <td>{product._id}</td> */}
               <td> {product.productId}</td>
@@ -702,17 +986,23 @@ const ProductList = () => {
               <td>{product.tekiskyPrice}</td>
 
               <td className="approved-or-not">
-                {product.approved ? (
-                  <FaCheckCircle className="approved-icon" />
+                {approvalState === "approved" ? (
+                  <FaCheckCircle className="approved-icon" title="Approved" />
+                ) : approvalState === "rejected" ? (
+                  <FaTimesCircle className="pending-icon" title="Rejected" />
                 ) : (
-                  <HiOutlineClock className="pending-icon" />
+                  <HiOutlineClock
+                    className="pending-icon"
+                    style={{ color: "#e09f00" }}
+                    title="Pending"
+                  />
                 )}
               </td>
               <td className="approved-or-not">
                 {product.dealOfDay ? (
-                  <FaCheckCircle className="approved-icon" />
+                  <FaCheckCircle className="approved-icon" title="Active" />
                 ) : (
-                  <HiOutlineClock className="pending-icon" />
+                  <HiOutlineClock className="pending-icon" title="Inactive" />
                 )}
               </td>
 
@@ -725,7 +1015,8 @@ const ProductList = () => {
                 </BootstrapButton>
               </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
 
@@ -1195,7 +1486,7 @@ const ProductList = () => {
                     <td>
                       {isEditing ? (
                         <select
-                          value={updatedProduct.dealOfDay}
+                          value={String(Boolean(updatedProduct.dealOfDay))}
                           onChange={(e) =>
                             setUpdatedProduct({
                               ...updatedProduct,
@@ -1203,36 +1494,101 @@ const ProductList = () => {
                             })
                           }
                         >
-                          <option value="true">Yes</option>
-                          <option value="false">No</option>
+                          <option value="true">Active (Yes)</option>
+                          <option value="false">Inactive (No)</option>
                         </select>
-                      ) : selectedProduct?.dealOfDay ? (
-                        "Yes"
                       ) : (
-                        "No"
+                        <div className="d-flex flex-wrap align-items-center gap-2">
+                          <span
+                            className={`badge ${
+                              selectedProduct?.dealOfDay
+                                ? "bg-success"
+                                : "bg-secondary"
+                            }`}
+                          >
+                            {getDealOfDayLabel(selectedProduct)}
+                          </span>
+                          <button
+                            type="button"
+                            className={`btn btn-sm ${
+                              selectedProduct?.dealOfDay
+                                ? "btn-outline-danger"
+                                : "btn-success"
+                            }`}
+                            disabled={statusUpdating}
+                            onClick={() =>
+                              handleDealOfDayToggle(!selectedProduct?.dealOfDay)
+                            }
+                          >
+                            {selectedProduct?.dealOfDay
+                              ? "Turn OFF"
+                              : "Turn ON"}
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>
                   <tr>
-                    <th>Approved</th>
+                    <th>Approval Status</th>
                     <td>
                       {isEditing ? (
                         <select
-                          value={updatedProduct.approved}
-                          onChange={(e) =>
+                          value={
+                            updatedProduct.approvalStatus ||
+                            getApprovalStatus(updatedProduct)
+                          }
+                          onChange={(e) => {
+                            const nextStatus = e.target.value;
                             setUpdatedProduct({
                               ...updatedProduct,
-                              approved: e.target.value === "true",
-                            })
-                          }
+                              approvalStatus: nextStatus,
+                              approved: nextStatus === "approved",
+                            });
+                          }}
                         >
-                          <option value="true">Yes</option>
-                          <option value="false">No</option>
+                          <option value="pending">Pending</option>
+                          <option value="approved">Approved</option>
+                          <option value="rejected">Rejected</option>
                         </select>
-                      ) : selectedProduct?.approved ? (
-                        "Yes"
                       ) : (
-                        "No"
+                        <div className="d-flex flex-wrap align-items-center gap-2">
+                          {(() => {
+                            const currentStatus = getApprovalStatus(selectedProduct);
+                            const badgeClass =
+                              currentStatus === "approved"
+                                ? "bg-success"
+                                : currentStatus === "rejected"
+                                ? "bg-danger"
+                                : "bg-warning text-dark";
+                            return (
+                              <>
+                                <span className={`badge ${badgeClass}`}>
+                                  {getApprovalStatusLabel(selectedProduct)}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-success"
+                                  disabled={
+                                    statusUpdating || currentStatus === "approved"
+                                  }
+                                  onClick={() => handleApprovalAction("approved")}
+                                >
+                                  Approve Product
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-danger"
+                                  disabled={
+                                    statusUpdating || currentStatus === "rejected"
+                                  }
+                                  onClick={() => handleApprovalAction("rejected")}
+                                >
+                                  Reject Product
+                                </button>
+                              </>
+                            );
+                          })()}
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -1242,20 +1598,28 @@ const ProductList = () => {
                 <th>Images</th>
                 <td>
                   <div className="image-container">
-                    {updatedProduct.imageURL.map((url, index) => (
-                      <div key={index} className="image-wrapper">
-                        {isEditing && (
-                          <button className="cancel-img-btn" onClick={() => handleRemoveImage(index)}>
-                            <MdCancel />
-                          </button>
-                        )}
-                        <img
-                          src={url}
-                          alt={`Product ${index + 1}`}
-                          className="modal-image"
-                        />
-                      </div>
-                    ))}
+                    {Array.isArray(updatedProduct.imageURL) &&
+                    updatedProduct.imageURL.length > 0 ? (
+                      updatedProduct.imageURL.map((url, index) => (
+                        <div key={index} className="image-wrapper">
+                          {isEditing && (
+                            <button
+                              className="cancel-img-btn"
+                              onClick={() => handleRemoveImage(index)}
+                            >
+                              <MdCancel />
+                            </button>
+                          )}
+                          <img
+                            src={url}
+                            alt={`Product ${index + 1}`}
+                            className="modal-image"
+                          />
+                        </div>
+                      ))
+                    ) : (
+                      <span className="text-muted small">No image available</span>
+                    )}
                     {isEditing && (
                       <input
                         type="file"
@@ -1285,7 +1649,13 @@ const ProductList = () => {
                       className="btn btn-warning  product-list-btn"
                       onClick={() => {
                         setEditing(true);
-                        setUpdatedProduct({ ...selectedProduct });
+                        setUpdatedProduct({
+                          ...selectedProduct,
+                          approvalStatus: getApprovalStatus(selectedProduct),
+                          imageURL: Array.isArray(selectedProduct?.imageURL)
+                            ? selectedProduct.imageURL
+                            : [],
+                        });
                       }}
                     >
                       Update Product
@@ -1315,10 +1685,7 @@ const ProductList = () => {
         isOpen={showBulkModal}
         onRequestClose={() => {
           if (!bulkUploading) {
-            setShowBulkModal(false);
-            setBulkFile(null);
-            setParsedProducts([]);
-            setBulkError("");
+            resetBulkModalState();
           }
         }}
         style={{
@@ -1328,8 +1695,8 @@ const ProductList = () => {
           },
           content: {
             width: "90%",
-            maxWidth: "780px",
-            maxHeight: "85vh",
+            maxWidth: "850px",
+            maxHeight: "88vh",
             margin: "auto",
             borderRadius: "12px",
             padding: "24px",
@@ -1344,12 +1711,7 @@ const ProductList = () => {
             </h4>
             <button
               className="btn btn-sm btn-outline-secondary"
-              onClick={() => {
-                setShowBulkModal(false);
-                setBulkFile(null);
-                setParsedProducts([]);
-                setBulkError("");
-              }}
+              onClick={resetBulkModalState}
               disabled={bulkUploading}
             >
               ✕
@@ -1369,58 +1731,146 @@ const ProductList = () => {
                   Download Sample Excel Template (.xlsx)
                 </button>
               </li>
-              <li>Fill your product details in the Excel file and save it.</li>
-              <li>Select your Excel file below and click <strong>"Import Products"</strong>.</li>
+              <li>
+                Fill your product details. In <code>imageURL</code>, enter full{" "}
+                <code>https://...</code> image URLs OR image filenames (e.g.{" "}
+                <code>perfume1.jpg</code>) or name image files after{" "}
+                <code>productId</code> (e.g. <code>TM_PERF_001.jpg</code>).
+              </li>
+              <li>Select your Excel file (and optional local image files) below, verify the preview, and click <strong>"Import Products"</strong>.</li>
             </ol>
           </div>
 
           <div className="card p-3 mb-3 bg-light">
-            <label className="form-label fw-bold mb-2">Select Excel File (.xlsx, .xls, .csv):</label>
+            <label className="form-label fw-bold mb-2">
+              1. Select Excel File (.xlsx, .xls, .csv):
+            </label>
             <input
               type="file"
               ref={fileInputRef}
               accept=".xlsx, .xls, .csv"
-              className="form-control"
+              className="form-control mb-3"
               onChange={handleBulkFileChange}
               disabled={bulkUploading}
             />
+
+            <label className="form-label fw-bold mb-2">
+              2. Upload Product Images (Optional — only if Excel uses filenames or Product IDs):
+            </label>
+            <input
+              type="file"
+              ref={imageFilesInputRef}
+              accept="image/*"
+              multiple
+              className="form-control"
+              onChange={handleBulkImageFilesChange}
+              disabled={bulkUploading}
+            />
+            {bulkImageFiles.length > 0 && (
+              <div className="text-success mt-2 small">
+                {bulkImageFiles.length} image file(s) selected for mapping.
+              </div>
+            )}
             {bulkError && <div className="text-danger mt-2 small">{bulkError}</div>}
           </div>
 
           {parsedProducts.length > 0 && (
             <div className="mb-3">
-              <div className="d-flex justify-content-between align-items-center mb-2">
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                 <span className="badge bg-success fs-6">
                   {parsedProducts.length} Product(s) Detected in File
                 </span>
-                <small className="text-muted">Preview of first 5 products</small>
+                <div className="d-flex gap-2 small">
+                  <span className="badge bg-primary">
+                    {bulkImageStats.valid} Valid Images
+                  </span>
+                  {bulkImageStats.missing > 0 && (
+                    <span className="badge bg-warning text-dark">
+                      {bulkImageStats.missing} Missing Image
+                    </span>
+                  )}
+                  {bulkImageStats.invalid > 0 && (
+                    <span className="badge bg-danger">
+                      {bulkImageStats.invalid} Invalid Image Ref
+                    </span>
+                  )}
+                </div>
               </div>
 
-              <div className="table-responsive" style={{ maxHeight: "220px", overflowY: "auto", border: "1px solid #dee2e6", borderRadius: "6px" }}>
+              {(bulkImageStats.missing > 0 || bulkImageStats.invalid > 0) && (
+                <div className="alert alert-warning py-2 px-3 small mb-2">
+                  {bulkImageStats.invalid > 0 && (
+                    <div>
+                      <strong>Invalid images ({bulkImageStats.invalid}):</strong> Rows with invalid URLs or unmatched filenames will be rejected.
+                    </div>
+                  )}
+                  {bulkImageStats.missing > 0 && (
+                    <div>
+                      <strong>Missing images ({bulkImageStats.missing}):</strong> Rows without images will be imported with no image (old images will never be reused).
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="table-responsive" style={{ maxHeight: "240px", overflowY: "auto", border: "1px solid #dee2e6", borderRadius: "6px" }}>
                 <table className="table table-sm table-striped table-hover m-0" style={{ fontSize: "12px" }}>
                   <thead className="table-primary sticky-top">
                     <tr>
                       <th>#</th>
+                      <th>Image</th>
+                      <th>Product ID</th>
                       <th>Product Name</th>
                       <th>Category</th>
                       <th>Brand</th>
                       <th>Stock</th>
-                      <th>MRP</th>
                       <th>Offer Price</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {parsedProducts.slice(0, 5).map((p, idx) => (
-                      <tr key={idx}>
-                        <td>{idx + 1}</td>
-                        <td className="fw-semibold">{p.productName || p["Product Name"] || "—"}</td>
-                        <td>{p.productCategory || p["Product Category"] || "—"}</td>
-                        <td>{p.productBrand || p["Product Brand"] || "—"}</td>
-                        <td>{p.availableStockQty || p["Available Stock Quantity"] || 0}</td>
-                        <td>₹{p.mrp || p["MRP"] || 0}</td>
-                        <td className="text-success fw-bold">₹{p.offerPrice || p["Offer Price"] || 0}</td>
-                      </tr>
-                    ))}
+                    {parsedProducts.slice(0, 10).map((p, idx) => {
+                      const imgRes = resolvePreviewRowImages(p, previewImageLookup);
+                      return (
+                        <tr key={idx}>
+                          <td>{idx + 1}</td>
+                          <td>
+                            {imgRes.status === "valid" && imgRes.urls[0] ? (
+                              <img
+                                src={imgRes.urls[0]}
+                                alt="preview"
+                                style={{
+                                  width: "36px",
+                                  height: "36px",
+                                  objectFit: "cover",
+                                  borderRadius: "4px",
+                                }}
+                              />
+                            ) : imgRes.status === "invalid" ? (
+                              <span className="badge bg-danger">Invalid</span>
+                            ) : (
+                              <span className="badge bg-warning text-dark">Missing</span>
+                            )}
+                          </td>
+                          <td>
+                            {getBulkRowField(p, ["productId", "sku", "id"]) || "Auto"}
+                          </td>
+                          <td className="fw-semibold">
+                            {getBulkRowField(p, ["productName", "name", "title"]) || "—"}
+                          </td>
+                          <td>
+                            {getBulkRowField(p, ["productCategory", "category"]) || "—"}
+                          </td>
+                          <td>
+                            {getBulkRowField(p, ["productBrand", "brand"]) || "—"}
+                          </td>
+                          <td>
+                            {getBulkRowField(p, ["availableStockQty", "stock", "quantity", "qty"]) ?? 0}
+                          </td>
+                          <td className="text-success fw-bold">
+                            ₹{getBulkRowField(p, ["offerPrice", "sellingPrice", "price"]) ?? 0}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1430,12 +1880,7 @@ const ProductList = () => {
           <div className="d-flex justify-content-end gap-2 border-top pt-3">
             <button
               className="btn btn-secondary"
-              onClick={() => {
-                setShowBulkModal(false);
-                setBulkFile(null);
-                setParsedProducts([]);
-                setBulkError("");
-              }}
+              onClick={resetBulkModalState}
               disabled={bulkUploading}
             >
               Cancel

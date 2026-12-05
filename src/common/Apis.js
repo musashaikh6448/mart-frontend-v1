@@ -7,6 +7,7 @@ export const Base_Url = "http://localhost:6060";
 
 export const getAllProductAPI = "/product/approved";
 export const bulkImportProductsAPI = "/product/bulk-import";
+export const productApprovalAPI = "/product";
 export const saveOrderProductAPI = "/order/saveOrder";
 export const sendOtpAPI = "/order/send-otp";
 export const verifyOtpAPI = "/order/verify-otp";
