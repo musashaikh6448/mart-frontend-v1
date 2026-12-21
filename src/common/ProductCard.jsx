@@ -1,4 +1,4 @@
-import React, { useContext, useState, useEffect } from "react";
+import React, { useContext, useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Context } from "./Context";
@@ -13,11 +13,18 @@ const ProductCard = ({ product, index }) => {
   const { handleAddToCart, handleBuyNow } = useContext(Context);
   const [isInWishlist, setIsInWishlist] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const imgRef = useRef(null);
 
   const customerToken = localStorage.getItem("customerToken");
 
   useEffect(() => {
     setImgError(false);
+    if (imgRef.current?.complete && imgRef.current?.naturalWidth > 0) {
+      setImgLoaded(true);
+    } else {
+      setImgLoaded(false);
+    }
   }, [product?._id, product?.imageURL]);
 
   // Check wishlist state from localStorage
@@ -109,13 +116,22 @@ const ProductCard = ({ product, index }) => {
       </button>
 
       {/* Image Wrapper */}
-      <div className="product-card-img-wrapper">
+      <div
+        className={`product-card-img-wrapper ${!imgLoaded ? "is-loading" : ""} ${
+          images.length > 1 ? "has-hover-img" : ""
+        }`}
+      >
         <Link to={`/single-product/${product._id}`} className="product-card-img-link">
           <img
+            ref={imgRef}
             src={primaryImage}
             alt={displayName}
-            className="product-card-img primary-img"
-            onError={() => setImgError(true)}
+            className={`product-card-img primary-img ${imgLoaded ? "loaded" : ""}`}
+            onLoad={() => setImgLoaded(true)}
+            onError={() => {
+              setImgError(true);
+              setImgLoaded(true);
+            }}
             loading="lazy"
           />
           {images.length > 1 && (
@@ -131,74 +147,80 @@ const ProductCard = ({ product, index }) => {
 
       {/* Content Body */}
       <div className="product-card-body">
-        {brandName && (
-          <div className="product-card-brand-row">
-            <span className="product-card-brand-tag">{brandName}</span>
-          </div>
-        )}
+        <div className="product-card-info-top">
+          {brandName && (
+            <div className="product-card-brand-row">
+              <span className="product-card-brand-tag">{brandName}</span>
+            </div>
+          )}
 
-        <Link to={`/single-product/${product._id}`} className="product-card-title-link">
-          <h3 className="product-card-title" title={displayName}>
-            {displayName}
-          </h3>
-        </Link>
+          <Link to={`/single-product/${product._id}`} className="product-card-title-link">
+            <h3 className="product-card-title" title={displayName}>
+              {displayName}
+            </h3>
+          </Link>
 
-        {/* Rating if available */}
-        {product?.rating > 0 && (
-          <div className="product-card-rating-row">
-            <span className="product-rating-pill">
-              {product.rating} <FaStar style={{ fontSize: "9px" }} />
-            </span>
-            {product?.numReviews > 0 && (
-              <span className="product-rating-count">({product.numReviews})</span>
-            )}
-          </div>
-        )}
-
-        {/* Price Row */}
-        <div className="product-card-price-row">
-          <span className="product-card-selling-price">
-            ₹{offerPrice.toLocaleString("en-IN")}
-          </span>
-          {hasDiscount && (
-            <>
-              <del className="product-card-original-mrp">
-                ₹{mrp.toLocaleString("en-IN")}
-              </del>
-              <span className="product-card-save-text">
-                Save ₹{(mrp - offerPrice).toLocaleString("en-IN")}
+          {/* Rating if available */}
+          {product?.rating > 0 && (
+            <div className="product-card-rating-row">
+              <span className="product-rating-pill">
+                {product.rating} <FaStar style={{ fontSize: "9px" }} />
               </span>
-            </>
+              {product?.numReviews > 0 && (
+                <span className="product-rating-count">({product.numReviews})</span>
+              )}
+            </div>
           )}
         </div>
 
-        {/* Action Button Group */}
-        <div className="product-card-btn-group">
-          <button
-            type="button"
-            className="btn-card-add-cart"
-            disabled={isOutOfStock}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleAddToCart(product, 1, index);
-            }}
-            title="Add to Cart"
-          >
-            <FaShoppingCart style={{ fontSize: "11px" }} /> Add
-          </button>
+        <div className="product-card-bottom">
+          {/* Price Row */}
+          <div className="product-card-price-row">
+            <span className="product-card-selling-price">
+              ₹{offerPrice.toLocaleString("en-IN")}
+            </span>
+            {hasDiscount && (
+              <>
+                <del className="product-card-original-mrp">
+                  ₹{mrp.toLocaleString("en-IN")}
+                </del>
+                <span className="product-card-save-text">
+                  Save ₹{(mrp - offerPrice).toLocaleString("en-IN")}
+                </span>
+              </>
+            )}
+          </div>
 
-          <button
-            type="button"
-            className="btn-card-buy-now"
-            disabled={isOutOfStock}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleBuyNow(product);
-            }}
-            title="Buy Now"
-          >
-            <FaBolt style={{ fontSize: "11px" }} /> Buy Now
-          </button>
+          {/* Action Button Group */}
+          <div className="product-card-btn-group">
+            <button
+              type="button"
+              className="btn-card-add-cart"
+              disabled={isOutOfStock}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleAddToCart(product, 1, index);
+              }}
+              title="Add to Cart"
+            >
+              <FaShoppingCart className="btn-card-icon" />
+              <span>Add</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn-card-buy-now"
+              disabled={isOutOfStock}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleBuyNow(product);
+              }}
+              title="Buy Now"
+            >
+              <FaBolt className="btn-card-icon" />
+              <span>Buy Now</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

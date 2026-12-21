@@ -1,10 +1,12 @@
 import { createContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import axios from "axios";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 // import swal from 'sweetalert';
 import swal from "sweetalert";
 import Swal from "sweetalert2";
+import { Base_Url, getAllProductAPI } from "./Apis";
 
 export const Context = createContext();
 
@@ -101,6 +103,46 @@ const AppContext = ({ children }) => {
     if (storedCartItems) {
       setCartItems(JSON.parse(storedCartItems));
     }
+
+    const syncCartPrices = async () => {
+      try {
+        const res = await axios.get(`${Base_Url}${getAllProductAPI}`);
+        const latestProducts = res?.data?.products;
+        if (!Array.isArray(latestProducts) || latestProducts.length === 0) return;
+
+        const priceMap = new Map(latestProducts.map((p) => [p._id, p]));
+        setCartItems((prev) => {
+          if (!Array.isArray(prev) || prev.length === 0) return prev;
+          let changed = false;
+          const synced = prev.map((item) => {
+            const fresh = priceMap.get(item._id);
+            if (!fresh) return item;
+            if (
+              item.offerPrice !== fresh.offerPrice ||
+              item.mrp !== fresh.mrp ||
+              item.tekiskyPrice !== fresh.tekiskyPrice
+            ) {
+              changed = true;
+              return {
+                ...item,
+                offerPrice: fresh.offerPrice,
+                mrp: fresh.mrp,
+                tekiskyPrice: fresh.tekiskyPrice,
+              };
+            }
+            return item;
+          });
+          if (changed) {
+            localStorage.setItem("cartItems", JSON.stringify(synced));
+          }
+          return changed ? synced : prev;
+        });
+      } catch (err) {
+        // Non-blocking sync
+      }
+    };
+
+    syncCartPrices();
   }, []);
 
   // ...
@@ -116,9 +158,10 @@ const AppContext = ({ children }) => {
     // Check if the product already exists in cartItems
     const index = cartItems.findIndex((item) => item._id === product._id);
 
+    let updatedCartItems;
     if (index !== -1) {
       // Product already exists in cartItems, increment its quantity
-      const updatedCartItems = [...cartItems];
+      updatedCartItems = [...cartItems];
       const existingItem = updatedCartItems[index];
 
       if (existingItem.selectedSize) {
@@ -137,11 +180,11 @@ const AppContext = ({ children }) => {
         quantity: quantity,
       };
 
-      const updatedCartItems = [...cartItems, newItem];
+      updatedCartItems = [...cartItems, newItem];
       setCartItems(updatedCartItems);
     }
 
-    localStorage.setItem("cartItems", JSON.stringify(cartItems));
+    localStorage.setItem("cartItems", JSON.stringify(updatedCartItems));
     Swal.fire({
       position: "top-end",
       icon: "success",

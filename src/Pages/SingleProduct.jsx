@@ -316,7 +316,7 @@ const SingleProduct = () => {
                 <span className="spec-value">{product.material}</span>
               </div>
             )}
-            {product.packetweight && product.unitOfMeasure && (
+            {Boolean(product.packetweight) && product.unitOfMeasure && (
               <div className="spec-item">
                 <span className="spec-label">Weight/Size:</span>
                 <span className="spec-value">{product.packetweight} {product.unitOfMeasure}</span>
