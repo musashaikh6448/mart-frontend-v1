@@ -1,6 +1,7 @@
 import {
   getProductDisplayName,
   getProductImageUrls,
+  getRelatedProducts,
   normalizeProducts,
 } from "./mainProductUtils";
 
@@ -22,5 +23,56 @@ describe("mainProductUtils", () => {
       "a.jpg",
       "b.jpg",
     ]);
+  });
+
+  it("returns same-category related products excluding active product and prioritized by relevance", () => {
+    const current = {
+      _id: "1",
+      productCategory: "PERFUMES",
+      productBrand: "AFNAN",
+      productType: "Perfume",
+    };
+
+    const catalog = [
+      current,
+      {
+        _id: "2",
+        productCategory: "SPORTS",
+        productBrand: "AFNAN",
+        availableStockQuantity: 10,
+      },
+      {
+        _id: "3",
+        productCategory: " perfumes ",
+        productBrand: "LATTAFA",
+        productType: "Perfume",
+        availableStockQuantity: 5,
+      },
+      {
+        _id: "4",
+        productCategory: "PERFUMES",
+        productBrand: "AFNAN",
+        productType: "Perfume",
+        availableStockQuantity: 0,
+      },
+      {
+        _id: "5",
+        productCategory: "PERFUMES",
+        productBrand: "afnan",
+        productType: "Perfume",
+        availableStockQuantity: 12,
+        dealOfDay: true,
+      },
+    ];
+
+    const related = getRelatedProducts(catalog, current, 3);
+    expect(related.map((p) => p._id)).toEqual(["5", "3", "4"]);
+  });
+
+  it("handles missing product or category safely in getRelatedProducts", () => {
+    expect(getRelatedProducts([], null)).toEqual([]);
+    expect(getRelatedProducts([{ _id: "2", productCategory: "BOOKS" }], {})).toEqual(
+      []
+    );
   });
 });

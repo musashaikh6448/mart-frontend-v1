@@ -7,6 +7,14 @@ import "react-toastify/dist/ReactToastify.css";
 import swal from "sweetalert";
 import Swal from "sweetalert2";
 import { Base_Url, getAllProductAPI } from "./Apis";
+import {
+  formatVariantSummary,
+  getCartItemKey,
+  getDefaultVariant,
+  getEnabledVariants,
+  getVariantPricing,
+  getVariantStock,
+} from "./variantUtils";
 
 export const Context = createContext();
 
@@ -117,6 +125,37 @@ const AppContext = ({ children }) => {
           const synced = prev.map((item) => {
             const fresh = priceMap.get(item._id);
             if (!fresh) return item;
+
+            const itemVariantId = item.variantId || item.selectedVariant?.variantId;
+            if (itemVariantId && Array.isArray(fresh.variants)) {
+              const freshVariant = fresh.variants.find(
+                (v) => v.variantId === itemVariantId
+              );
+              if (freshVariant) {
+                const { offerPrice: vOffer, mrp: vMrp } = getVariantPricing(
+                  fresh,
+                  freshVariant
+                );
+                if (
+                  item.offerPrice !== vOffer ||
+                  item.mrp !== vMrp ||
+                  item.availableStockQty !== freshVariant.stock
+                ) {
+                  changed = true;
+                  return {
+                    ...item,
+                    offerPrice: vOffer,
+                    mrp: vMrp,
+                    availableStockQty: freshVariant.stock,
+                    selectedVariant: freshVariant,
+                    variantLabel: freshVariant.label,
+                    variantAttributes: freshVariant.attributes,
+                  };
+                }
+                return item;
+              }
+            }
+
             if (
               item.offerPrice !== fresh.offerPrice ||
               item.mrp !== fresh.mrp ||
@@ -147,51 +186,90 @@ const AppContext = ({ children }) => {
 
   // ...
 
-  const handleAddToCart = (product, quantity, currentItem) => {
+  const handleAddToCart = (product, quantity = 1, variantOverride = null) => {
+    if (!product) return;
     if (!selectProductData) {
       ourProduct.push(product._id);
-      console.error("selectProductData is not defined");
     } else {
       ourProduct.push(selectProductData._id);
     }
 
-    // Check if the product already exists in cartItems
-    const index = cartItems.findIndex((item) => item._id === product._id);
+    const explicitVariant =
+      variantOverride && typeof variantOverride === "object" && variantOverride.variantId
+        ? variantOverride
+        : product.selectedVariant ||
+          (getEnabledVariants(product).length > 0 ? getDefaultVariant(product) : null);
+
+    const { offerPrice, mrp } = getVariantPricing(product, explicitVariant);
+    const activeStock = getVariantStock(product, explicitVariant);
+    const qtyToAdd = Math.max(1, Number(quantity) || 1);
+
+    const targetKey = getCartItemKey({
+      _id: product._id,
+      productId: product.productId,
+      selectedVariant: explicitVariant,
+    });
+
+    const index = cartItems.findIndex((item) => getCartItemKey(item) === targetKey);
 
     let updatedCartItems;
     if (index !== -1) {
-      // Product already exists in cartItems, increment its quantity
-      updatedCartItems = [...cartItems];
-      const existingItem = updatedCartItems[index];
+      updatedCartItems = cartItems.map((existingItem, idx) => {
+        if (idx !== index) return existingItem;
+        const prevQty = Number(
+          existingItem.selectedSize?.quantity ?? existingItem.quantity ?? 0
+        );
+        const nextQty =
+          activeStock > 0 ? Math.min(prevQty + qtyToAdd, activeStock) : prevQty + qtyToAdd;
 
-      if (existingItem.selectedSize) {
-        // Handle the case where selectedSize is defined
-        existingItem.selectedSize.quantity += quantity;
-      } else {
-        // Handle the case where selectedSize is not defined
-        existingItem.quantity += quantity;
-      }
-
-      setCartItems(updatedCartItems);
+        if (existingItem.selectedSize) {
+          return {
+            ...existingItem,
+            quantity: nextQty,
+            selectedSize: { ...existingItem.selectedSize, quantity: nextQty },
+          };
+        }
+        return {
+          ...existingItem,
+          offerPrice,
+          mrp,
+          availableStockQty: activeStock,
+          quantity: nextQty,
+        };
+      });
     } else {
-      // Product does not exist in cartItems, add it
+      const clampedQty = activeStock > 0 ? Math.min(qtyToAdd, activeStock) : qtyToAdd;
       const newItem = {
         ...product,
-        quantity: quantity,
+        offerPrice,
+        mrp,
+        availableStockQty: activeStock,
+        quantity: clampedQty,
+        ...(explicitVariant
+          ? {
+              variantId: explicitVariant.variantId,
+              variantLabel: explicitVariant.label,
+              variantAttributes: explicitVariant.attributes || {},
+              selectedVariant: explicitVariant,
+            }
+          : {}),
       };
-
       updatedCartItems = [...cartItems, newItem];
-      setCartItems(updatedCartItems);
     }
 
+    setCartItems(updatedCartItems);
     localStorage.setItem("cartItems", JSON.stringify(updatedCartItems));
+
+    const variantSuffix = explicitVariant
+      ? ` (${formatVariantSummary(explicitVariant)})`
+      : "";
     Swal.fire({
       position: "top-end",
       icon: "success",
-      title: `${product?.productName} has been added to your cart`,
+      title: `${product?.productName}${variantSuffix} has been added to your cart`,
       showConfirmButton: false,
       timer: 1500,
-    })
+    });
   };
 
   const handleAddToCartHome = (product, quantity) => {
@@ -235,18 +313,17 @@ const AppContext = ({ children }) => {
   };
 
   const handleRemoveFromCart = (product, index) => {
-    // Remove from cartItems
-    let updatedCartItems = [...cartItems];
-    updatedCartItems = updatedCartItems.filter((p) => p._id !== product._id);
+    const targetKey = getCartItemKey(product);
+    const updatedCartItems = cartItems.filter(
+      (p) => getCartItemKey(p) !== targetKey
+    );
 
     localStorage.setItem("cartItems", JSON.stringify(updatedCartItems));
     setCartItems(updatedCartItems);
 
-    // Remove from ourProduct based on index
     let updatedOurProduct = [...ourProduct];
-    updatedOurProduct.splice(index, 1); // Remove the product at the specified index
+    updatedOurProduct.splice(index, 1);
 
-    // Check if updatedCartItems is empty and update updatedOurProduct accordingly
     if (updatedCartItems.length === 0) {
       updatedOurProduct = [];
     }
@@ -270,64 +347,55 @@ const AppContext = ({ children }) => {
   };
 
   const handleCartProductQuantity = (type, product) => {
+    const targetKey = getCartItemKey(product);
     setCartItems((prevItems) => {
-      return prevItems.map((item) => {
-        if (item._id === product._id) {
-          let productDetails = item.selectedSize;
-          let homeProductDetails = item;
+      const nextItems = prevItems.map((item) => {
+        if (getCartItemKey(item) !== targetKey) return item;
 
-          // if (!productDetails) {
-          //   // Handle the case where productDetails is undefined
-          //   return item;
-          // }
-          if (productDetails) {
-            if (type === "inc") {
-              // Ensure that productDetails.quantity exists and is a number
-              if (typeof productDetails.quantity === "number") {
-                productDetails.quantity += 1;
-              } else {
-                // If quantity is not a number, set it to 1
-                productDetails.quantity = 1;
-              }
-            } else if (type === "dec" && productDetails.quantity > 1) {
-              productDetails.quantity -= 1;
-            }
-          } else {
-            if (type === "inc") {
-              // Ensure that productDetails.quantity exists and is a number
-              if (typeof homeProductDetails.quantity === "number") {
-                homeProductDetails.quantity += 1;
-              } else {
-                // If quantity is not a number, set it to 1
-                homeProductDetails.quantity = 1;
-              }
-            } else if (type === "dec" && homeProductDetails.quantity > 1) {
-              homeProductDetails.quantity -= 1;
-            }
+        const maxStock = getVariantStock(item, item.selectedVariant);
+
+        if (item.selectedSize) {
+          const curQty = Number(item.selectedSize.quantity || 1);
+          let nextQty = curQty;
+          if (type === "inc") {
+            nextQty = maxStock > 0 ? Math.min(curQty + 1, maxStock) : curQty + 1;
+          } else if (type === "dec" && curQty > 1) {
+            nextQty = curQty - 1;
           }
+          return {
+            ...item,
+            quantity: nextQty,
+            selectedSize: { ...item.selectedSize, quantity: nextQty },
+          };
         }
 
-        return item;
+        const curQty = Number(item.quantity || 1);
+        let nextQty = curQty;
+        if (type === "inc") {
+          nextQty = maxStock > 0 ? Math.min(curQty + 1, maxStock) : curQty + 1;
+        } else if (type === "dec" && curQty > 1) {
+          nextQty = curQty - 1;
+        }
+        return { ...item, quantity: nextQty };
       });
+      localStorage.setItem("cartItems", JSON.stringify(nextItems));
+      return nextItems;
     });
   };
   const handleSingleProductQuantity = (type, product) => {
     setSingleItems((prevItem) => {
-      // Create a copy of the previous item to avoid mutating the state directly
       const newItem = { ...prevItem };
+      const activeProduct = newItem.product || product;
+      const maxStock = getVariantStock(activeProduct, newItem.selectedVariant);
+      const currentQty =
+        typeof newItem.quantity === "number" ? newItem.quantity : 1;
 
-      if (newItem) {
-        if (type === "inc") {
-          if (typeof newItem.quantity == "number") {
-            newItem.quantity += 1;
-          } else {
-            newItem.quantity = 1;
-          }
-        } else if (type === "dec" && newItem.quantity > 1) {
-          newItem.quantity -= 1;
-        }
+      if (type === "inc") {
+        newItem.quantity =
+          maxStock > 0 ? Math.min(currentQty + 1, maxStock) : currentQty + 1;
+      } else if (type === "dec" && currentQty > 1) {
+        newItem.quantity = currentQty - 1;
       }
-      
 
       return newItem;
     });

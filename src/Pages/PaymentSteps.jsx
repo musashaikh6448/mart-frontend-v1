@@ -210,9 +210,20 @@ const PaymentStep = () => {
 
       const selectedProducts = [];
       cartItems.forEach((product) => {
+        const qty = Array.isArray(product?.quantity)
+          ? Number(product.quantity[0] || 1)
+          : Number(product?.quantity || 1);
+        const vId = product?.variantId || product?.selectedVariant?.variantId;
+        const vLabel = product?.variantLabel || product?.selectedVariant?.label;
+        const vAttrs =
+          product?.variantAttributes || product?.selectedVariant?.attributes;
+
         selectedProducts.push({
           product: product._id,
-          quantity: product?.quantity[0] || product?.quantity,
+          quantity: qty,
+          ...(vId ? { variantId: vId } : {}),
+          ...(vLabel ? { variantLabel: vLabel } : {}),
+          ...(vAttrs ? { variantAttributes: vAttrs } : {}),
         });
       });
       payload.products = selectedProducts;

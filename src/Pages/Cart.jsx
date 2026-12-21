@@ -3,6 +3,7 @@ import "../Assets/Styles/cart.css";
 import { FaMinus, FaPlus, FaTrashAlt, FaShoppingBag, FaArrowRight } from "react-icons/fa";
 import { useLocation, useNavigate, useParams, Link } from "react-router-dom";
 import { Context } from "../common/Context";
+import { formatVariantSummary, getCartItemKey } from "../common/variantUtils";
 import emptyCartImg from "../Assets/Images/emptyCart.jpg";
 
 const ShoppingCart = () => {
@@ -64,9 +65,10 @@ const ShoppingCart = () => {
               const currentPrice = item?.selectedSize?.offerPrice || item?.offerPrice || 0;
               const originalMrp = item?.selectedSize?.mrp || item?.mrp || 0;
               const itemQty = item?.selectedSize?.quantity || item?.quantity || 1;
+              const variantText = formatVariantSummary(item);
 
               return (
-                <div className="cart-item-row" key={item._id || index}>
+                <div className="cart-item-row" key={getCartItemKey(item) || index}>
                   <div className="item-thumbnail-box">
                     <img
                       src={item?.imageURL?.[0] || emptyCartImg}
@@ -78,6 +80,16 @@ const ShoppingCart = () => {
                   <div className="item-info-box">
                     <span className="item-brand-tag">{item.productBrand || item.productCategory || "Product"}</span>
                     <h3 className="item-title">{item.productName}</h3>
+                    {variantText && (
+                      <div className="mt-1 mb-1">
+                        <span
+                          className="badge bg-primary-subtle text-primary border border-primary-subtle"
+                          style={{ fontSize: "12px", fontWeight: 600 }}
+                        >
+                          Option: {variantText}
+                        </span>
+                      </div>
+                    )}
                     
                     <div className="item-price-row">
                       <span className="item-current-price">{formatCurrency(currentPrice)}</span>

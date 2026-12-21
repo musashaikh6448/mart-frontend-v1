@@ -6,6 +6,7 @@ import { Base_Url, customerWishlistAPI } from "./Apis";
 import "../Assets/Styles/ProductCard.css";
 import { FaHeart, FaRegHeart, FaStar, FaShoppingCart, FaBolt } from "react-icons/fa";
 import { getProductDisplayName, getProductImageUrls } from "../Pages/mainProductUtils";
+import { getDefaultVariant, getEnabledVariants } from "./variantUtils";
 import emptyCartImg from "../Assets/Images/emptyCart.jpg";
 
 const ProductCard = ({ product, index }) => {
@@ -49,7 +50,14 @@ const ProductCard = ({ product, index }) => {
   const hasDiscount = mrp > offerPrice && mrp > 0;
   const discountPercent = hasDiscount ? Math.round(((mrp - offerPrice) / mrp) * 100) : 0;
 
-  const isOutOfStock = product?.availableStockQty !== undefined && product?.availableStockQty !== null && product?.availableStockQty <= 0;
+  const enabledVariants = getEnabledVariants(product);
+  const defaultVariant = getDefaultVariant(product);
+  const isOutOfStock =
+    enabledVariants.length > 0
+      ? !enabledVariants.some((v) => Number(v.stock || 0) > 0)
+      : product?.availableStockQty !== undefined &&
+        product?.availableStockQty !== null &&
+        product?.availableStockQty <= 0;
   const brandName = product?.productBrand || product?.productCategory || "";
 
   // Wishlist toggle handler
@@ -199,7 +207,7 @@ const ProductCard = ({ product, index }) => {
               disabled={isOutOfStock}
               onClick={(e) => {
                 e.stopPropagation();
-                handleAddToCart(product, 1, index);
+                handleAddToCart(product, 1, defaultVariant);
               }}
               title="Add to Cart"
             >

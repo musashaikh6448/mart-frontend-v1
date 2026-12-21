@@ -210,11 +210,19 @@ const SpPaymentStep = () => {
       };
 
       const selectedProducts = [];
-      let quantity = singleItems?.quantity ? singleItems?.quantity : 1;
+      const quantity = singleItems?.quantity ? Number(singleItems.quantity) : 1;
+      const chosenVariant = singleItems?.selectedVariant;
 
       selectedProducts.push({
         product: singleItems.product._id || singleItems._id,
         quantity: quantity,
+        ...(chosenVariant
+          ? {
+              variantId: chosenVariant.variantId,
+              variantLabel: chosenVariant.label,
+              variantAttributes: chosenVariant.attributes || {},
+            }
+          : {}),
       });
 
       payload.products = selectedProducts;
@@ -670,6 +678,25 @@ const SpPaymentStep = () => {
                   <div className="item-total totalCart">
                     <h4 style={{ marginBottom: "1rem" }}>Cart Total</h4>
                     <div>
+                      {singleItems?.product && (
+                        <div
+                          style={{
+                            fontSize: "13px",
+                            color: "#334155",
+                            marginBottom: "0.75rem",
+                            paddingBottom: "0.5rem",
+                            borderBottom: "1px dashed #cbd5e1",
+                          }}
+                        >
+                          <strong>{singleItems.product.productName}</strong>
+                          {singleItems.selectedVariant?.label ? (
+                            <span style={{ color: "#004aad", fontWeight: 600 }}>
+                              {" "}({singleItems.selectedVariant.label})
+                            </span>
+                          ) : null}
+                          <div>Qty: {singleItems.quantity || 1}</div>
+                        </div>
+                      )}
                       <h5 className="totalDiv">
                         <span>Subtotal</span>
                         <span>{singleSubTotal} &#8377;</span>

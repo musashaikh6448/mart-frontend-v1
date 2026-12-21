@@ -79,7 +79,12 @@ const OrderBill = () => {
                 <tbody>
                   {orderData.productDetails.map((productDetail, index) => (
                     <tr key={index}>
-                      <td>{productDetail.productName}</td>
+                      <td>
+                        {productDetail.productName}
+                        {productDetail.variantLabel
+                          ? ` (${productDetail.variantLabel})`
+                          : ""}
+                      </td>
                       <td>{productDetail.quantity}</td>
                       <td>₹{productDetail.offerPrice}</td>
                       {/* <td>₹{productDetail.offerPrice}</td> */}

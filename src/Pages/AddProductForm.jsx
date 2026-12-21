@@ -3,6 +3,7 @@ import axios from "axios";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import "../Assets/Styles/AddProductForm.css";
 import { Base_Url, AddProduct } from "../common/Apis";
+import VariantManager from "../common/VariantManager";
 import Swal from "sweetalert2";
 
 const AddProductForm = () => {
@@ -36,6 +37,7 @@ const AddProductForm = () => {
     size: "",
     color: "",
     material: "",
+    variants: [],
   });
   // console.log("approved", formData.approved);
   const [filePreviews, setFilePreviews] = useState([]);
@@ -171,6 +173,8 @@ const AddProductForm = () => {
         formData[key].forEach((file) => {
           formDataToSend.append("files", file);
         });
+      } else if (key === "variants") {
+        formDataToSend.append("variants", JSON.stringify(formData.variants || []));
       } else if (key === "unitOfMeasure" || key === "otherCategory") {
         formDataToSend.append(key, formData[key]);
       } else {
@@ -237,6 +241,7 @@ const AddProductForm = () => {
             <option value="LAPTOPS">LAPTOPS</option>
             <option value="CROCKERY">CROCKERY </option>
             <option value="COSMETIC">COSMETIC </option>
+            <option value="FOOTWEAR">FOOTWEAR</option>
             <option value="FOOTWERE">FOOTWERE </option>
             <option value="PLANTS">PLANTS </option>
             <option value="WATCHES">WATCHES </option>
@@ -515,6 +520,31 @@ const AddProductForm = () => {
             <span className="errorMessage">{errors.description}</span>
           )}
         </label>
+
+        <VariantManager
+          category={formData.productCategory}
+          variants={formData.variants}
+          defaultPrice={formData.offerPrice}
+          defaultMrp={formData.mrp}
+          onChange={(nextVariants) => {
+            const totalStock = nextVariants
+              .filter((v) => v.enabled !== false)
+              .reduce((sum, v) => sum + Number(v.stock || 0), 0);
+            setFormData((prev) => ({
+              ...prev,
+              variants: nextVariants,
+              ...(nextVariants.length > 0 && prev.availableStockQty === ""
+                ? { availableStockQty: totalStock }
+                : {}),
+              ...(nextVariants.length > 0 && prev.offerPrice === ""
+                ? { offerPrice: nextVariants[0].price }
+                : {}),
+              ...(nextVariants.length > 0 && prev.mrp === ""
+                ? { mrp: nextVariants[0].mrp }
+                : {}),
+            }));
+          }}
+        />
 
         <div className="upload__box">
           <div className="upload__btn-box">

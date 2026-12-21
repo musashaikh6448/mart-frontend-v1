@@ -17,6 +17,7 @@ import {
 } from "react-icons/fa";
 import * as XLSX from "xlsx";
 import { Base_Url } from "../common/Apis";
+import VariantManager from "../common/VariantManager";
 import {
   getApprovalStatus,
   getApprovalStatusLabel,
@@ -85,6 +86,7 @@ const ProductList = () => {
     size: "",
     color: "",
     material: "",
+    variants: [],
   });
 
   useEffect(() => {
@@ -189,6 +191,9 @@ const ProductList = () => {
         approvalStatus: getApprovalStatus(selectedProduct),
         imageURL: Array.isArray(selectedProduct.imageURL)
           ? selectedProduct.imageURL
+          : [],
+        variants: Array.isArray(selectedProduct.variants)
+          ? selectedProduct.variants
           : [],
       });
     }
@@ -1594,6 +1599,78 @@ const ProductList = () => {
                   </tr>
                 </>
               )}
+              {(selectedProduct?.variants?.length > 0 || isEditing) && (
+                <tr>
+                  <th>Product Variants</th>
+                  <td>
+                    {isEditing ? (
+                      <VariantManager
+                        category={updatedProduct.productCategory}
+                        variants={updatedProduct.variants || []}
+                        defaultPrice={updatedProduct.offerPrice}
+                        defaultMrp={updatedProduct.mrp}
+                        onChange={(nextVariants) => {
+                          const totalStock = nextVariants
+                            .filter((v) => v.enabled !== false)
+                            .reduce((sum, v) => sum + Number(v.stock || 0), 0);
+                          setUpdatedProduct((prev) => ({
+                            ...prev,
+                            variants: nextVariants,
+                            ...(nextVariants.length > 0
+                              ? { availableStockQty: totalStock }
+                              : {}),
+                          }));
+                        }}
+                      />
+                    ) : (
+                      <div className="table-responsive">
+                        <table className="table table-sm table-bordered mb-0" style={{ fontSize: "12px" }}>
+                          <thead className="table-light">
+                            <tr>
+                              <th>Label</th>
+                              <th>Attributes</th>
+                              <th>Offer Price</th>
+                              <th>MRP</th>
+                              <th>Stock</th>
+                              <th>Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {selectedProduct.variants.map((v, idx) => (
+                              <tr key={v.variantId || idx}>
+                                <td className="fw-semibold">{v.label}</td>
+                                <td>
+                                  {v.attributes &&
+                                    Object.entries(v.attributes).map(([k, val]) => (
+                                      <span
+                                        key={k}
+                                        className="badge bg-light text-dark border me-1"
+                                      >
+                                        {k}: {val}
+                                      </span>
+                                    ))}
+                                </td>
+                                <td>₹{v.price}</td>
+                                <td>₹{v.mrp ?? v.price}</td>
+                                <td>{v.stock}</td>
+                                <td>
+                                  <span
+                                    className={`badge ${
+                                      v.enabled !== false ? "bg-success" : "bg-secondary"
+                                    }`}
+                                  >
+                                    {v.enabled !== false ? "Enabled" : "Disabled"}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              )}
               <tr>
                 <th>Images</th>
                 <td>
@@ -1654,6 +1731,9 @@ const ProductList = () => {
                           approvalStatus: getApprovalStatus(selectedProduct),
                           imageURL: Array.isArray(selectedProduct?.imageURL)
                             ? selectedProduct.imageURL
+                            : [],
+                          variants: Array.isArray(selectedProduct?.variants)
+                            ? selectedProduct.variants
                             : [],
                         });
                       }}

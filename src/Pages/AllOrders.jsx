@@ -826,7 +826,12 @@ const AllOrders = () => {
                   {selectedOrder.productDetails &&
                     selectedOrder.productDetails.map((product, index) => (
                       <tr key={product._id}>
-                        <td>{product?.productName}</td>
+                        <td>
+                          {product?.productName}
+                          {product?.variantLabel
+                            ? ` (${product.variantLabel})`
+                            : ""}
+                        </td>
                         <td>
                           <img
                             src={product.imageURL[0]}
@@ -835,7 +840,8 @@ const AllOrders = () => {
                           />
                         </td>
                         <td>
-                          {product.packetweight} {product.unitOfMeasure}
+                          {product.variantLabel ||
+                            `${product.packetweight || 0} ${product.unitOfMeasure || ""}`}
                         </td>
                         <td>
                           <b>₹{product.offerPrice}</b>
