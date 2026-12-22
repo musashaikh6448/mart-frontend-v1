@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import ReactDOMServer from "react-dom/server";
 import Swal from "sweetalert2";
@@ -72,36 +72,33 @@ const Header = ({ onOpenLoginModal }) => {
   const userRole = localStorage.getItem("userRole");
   const currentPath = location.pathname;
 
-  const { cartItems } = useContext(Context);
+  const { cartItems, products: catalogProducts, categories: contextCategories } = useContext(Context);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [categories, setCategories] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
 
   const navTrackRef = useRef(null);
   const searchRef = useRef(null);
+  const searchTimerRef = useRef(null);
+
+  const categories = useMemo(() => {
+    if (Array.isArray(contextCategories) && contextCategories.length > 0) {
+      return contextCategories;
+    }
+    return Array.from(
+      new Set(
+        (Array.isArray(catalogProducts) ? catalogProducts : [])
+          .map((product) => product?.productCategory)
+          .filter((cat) => cat && cat !== "undefined" && cat !== "null")
+      )
+    );
+  }, [contextCategories, catalogProducts]);
 
   useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const response = await fetch(`${Base_Url}${getAllProductAPI}`);
-        const data = await response.json();
-        const productsList = Array.isArray(data?.products) ? data.products : [];
-        const uniqueCategories = Array.from(
-          new Set(
-            productsList
-              .map((product) => product?.productCategory)
-              .filter((cat) => cat && cat !== "undefined" && cat !== "null")
-          )
-        );
-        setCategories(uniqueCategories);
-      } catch (error) {
-        console.error("Error fetching categories:", error);
-      }
+    return () => {
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     };
-
-    fetchCategories();
   }, []);
 
   useEffect(() => {
@@ -118,44 +115,61 @@ const Header = ({ onOpenLoginModal }) => {
     return () => document.removeEventListener("mousedown", handleOutsideSearch);
   }, []);
 
-  const handleSearchChange = async (event) => {
+  const handleSearchChange = (event) => {
     const newSearchQuery = event.target.value;
     setSearchQuery(newSearchQuery);
 
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+    }
+
     if (!newSearchQuery.trim()) {
       setSearchResults([]);
+      setIsLoading(false);
       return;
     }
 
-    try {
-      setIsLoading(true);
-      const response = await fetch(
-        `${Base_Url}/product/approved?search=${encodeURIComponent(
-          newSearchQuery
-        )}`
-      );
-      const data = await response.json();
+    const q = newSearchQuery.trim().toLowerCase();
 
-      if (data?.success && Array.isArray(data.products)) {
-        const q = newSearchQuery.toLowerCase();
-        const matchingProducts = data.products.filter(
-          (product) =>
-            (product.productName &&
-              product.productName.toLowerCase().includes(q)) ||
-            (product.productCategory &&
-              product.productCategory.toLowerCase().includes(q)) ||
-            (product.productBrand &&
-              product.productBrand.toLowerCase().includes(q))
-        );
-        setSearchResults(matchingProducts.slice(0, 12));
-      } else {
-        setSearchResults([]);
-      }
-    } catch (error) {
-      console.error("Error fetching search results:", error);
-    } finally {
+    if (Array.isArray(catalogProducts) && catalogProducts.length > 0) {
+      const matchingProducts = catalogProducts.filter(
+        (product) =>
+          (product.productName &&
+            product.productName.toLowerCase().includes(q)) ||
+          (product.productCategory &&
+            product.productCategory.toLowerCase().includes(q)) ||
+          (product.productBrand &&
+            product.productBrand.toLowerCase().includes(q)) ||
+          (product.productType &&
+            product.productType.toLowerCase().includes(q))
+      );
+      setSearchResults(matchingProducts.slice(0, 12));
       setIsLoading(false);
+      return;
     }
+
+    setIsLoading(true);
+    searchTimerRef.current = setTimeout(async () => {
+      try {
+        const response = await fetch(
+          `${Base_Url}${getAllProductAPI}?view=catalog&search=${encodeURIComponent(
+            newSearchQuery.trim()
+          )}`
+        );
+        const data = await response.json();
+
+        if (data?.success && Array.isArray(data.products)) {
+          setSearchResults(data.products.slice(0, 12));
+        } else {
+          setSearchResults([]);
+        }
+      } catch (error) {
+        console.error("Error fetching search results:", error);
+        setSearchResults([]);
+      } finally {
+        setIsLoading(false);
+      }
+    }, 250);
   };
 
   const handleMicClick = async () => {

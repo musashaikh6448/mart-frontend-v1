@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useContext, useMemo, useRef } from "react";
 import Slider from "react-slick";
 import { Link } from "react-router-dom";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
@@ -6,22 +6,19 @@ import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import "../Assets/Styles/DealsOfDay.css";
 import "../App.css";
-import { Base_Url, getAllProductAPI } from "./Apis";
+import { Context } from "./Context";
 
 const DealOfTheDay = () => {
-  const [products, setProducts] = useState([]);
+  const { products: catalogProducts } = useContext(Context);
   const sliderRef = useRef(null);
 
-  useEffect(() => {
-    fetch(`${Base_Url}${getAllProductAPI}`)
-      .then((response) => response.json())
-      .then((data) => {
-        const list = Array.isArray(data?.products) ? data.products : [];
-        const dealOfDayProducts = list.filter((product) => product.dealOfDay);
-        setProducts(dealOfDayProducts);
-      })
-      .catch((error) => console.error("Error fetching data:", error));
-  }, []);
+  const products = useMemo(
+    () =>
+      (Array.isArray(catalogProducts) ? catalogProducts : []).filter(
+        (product) => product?.dealOfDay
+      ),
+    [catalogProducts]
+  );
 
   if (products.length === 0) {
     return null;
@@ -124,6 +121,7 @@ const DealOfTheDay = () => {
                       alt={product.productName}
                       className="card-image"
                       loading="lazy"
+                      decoding="async"
                     />
                   </div>
                   <div className="card-details">

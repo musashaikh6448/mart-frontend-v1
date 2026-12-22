@@ -145,6 +145,7 @@ const ProductCard = ({ product, index }) => {
               setImgLoaded(true);
             }}
             loading="lazy"
+            decoding="async"
           />
           {images.length > 1 && (
             <img
@@ -152,6 +153,7 @@ const ProductCard = ({ product, index }) => {
               alt={`${displayName} hover`}
               className="product-card-img hover-img"
               loading="lazy"
+              decoding="async"
             />
           )}
         </Link>

@@ -1,4 +1,4 @@
-import { createContext, useEffect, useState } from "react";
+import { createContext, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import axios from "axios";
 import { ToastContainer, toast } from "react-toastify";
@@ -24,7 +24,10 @@ const AppContext = ({ children }) => {
 
   const navigate = useNavigate();
   const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(true);
   const [categories, setCategories] = useState([]);
+  const catalogPromiseRef = useRef(null);
+  const catalogLoadedRef = useRef(false);
   const [ourProduct, setOurProduct] = useState([]);
   const [selectProductData, setSelectProductData] = useState(null);
   const [productSize, setProductSize] = useState("");
@@ -106,82 +109,119 @@ const AppContext = ({ children }) => {
     setCartCount(cartCount);
   }, [cartItems]);
 
+  const syncCartPricesWithCatalog = useCallback((latestProducts) => {
+    if (!Array.isArray(latestProducts) || latestProducts.length === 0) return;
+
+    const priceMap = new Map(latestProducts.map((p) => [p._id, p]));
+    setCartItems((prev) => {
+      if (!Array.isArray(prev) || prev.length === 0) return prev;
+      let changed = false;
+      const synced = prev.map((item) => {
+        const fresh = priceMap.get(item._id);
+        if (!fresh) return item;
+
+        const itemVariantId = item.variantId || item.selectedVariant?.variantId;
+        if (itemVariantId && Array.isArray(fresh.variants)) {
+          const freshVariant = fresh.variants.find(
+            (v) => v.variantId === itemVariantId
+          );
+          if (freshVariant) {
+            const { offerPrice: vOffer, mrp: vMrp } = getVariantPricing(
+              fresh,
+              freshVariant
+            );
+            if (
+              item.offerPrice !== vOffer ||
+              item.mrp !== vMrp ||
+              item.availableStockQty !== freshVariant.stock
+            ) {
+              changed = true;
+              return {
+                ...item,
+                offerPrice: vOffer,
+                mrp: vMrp,
+                availableStockQty: freshVariant.stock,
+                selectedVariant: freshVariant,
+                variantLabel: freshVariant.label,
+                variantAttributes: freshVariant.attributes,
+              };
+            }
+            return item;
+          }
+        }
+
+        if (
+          item.offerPrice !== fresh.offerPrice ||
+          item.mrp !== fresh.mrp ||
+          item.tekiskyPrice !== fresh.tekiskyPrice
+        ) {
+          changed = true;
+          return {
+            ...item,
+            offerPrice: fresh.offerPrice,
+            mrp: fresh.mrp,
+            tekiskyPrice: fresh.tekiskyPrice,
+          };
+        }
+        return item;
+      });
+      if (changed) {
+        localStorage.setItem("cartItems", JSON.stringify(synced));
+      }
+      return changed ? synced : prev;
+    });
+  }, []);
+
+  const ensureApprovedProducts = useCallback(
+    async (forceRefresh = false) => {
+      if (!forceRefresh && catalogLoadedRef.current) {
+        return products;
+      }
+      if (!forceRefresh && catalogPromiseRef.current) {
+        return catalogPromiseRef.current;
+      }
+
+      const fetchPromise = axios
+        .get(`${Base_Url}${getAllProductAPI}?view=catalog`)
+        .then((res) => {
+          const latestProducts = Array.isArray(res?.data?.products)
+            ? res.data.products
+            : [];
+          const uniqueCategories = Array.from(
+            new Set(
+              latestProducts
+                .map((product) => product?.productCategory)
+                .filter((cat) => cat && cat !== "undefined" && cat !== "null")
+            )
+          );
+          setProducts(latestProducts);
+          setCategories(uniqueCategories);
+          catalogLoadedRef.current = true;
+          syncCartPricesWithCatalog(latestProducts);
+          return latestProducts;
+        })
+        .catch(() => {
+          return [];
+        })
+        .finally(() => {
+          catalogPromiseRef.current = null;
+          setProductsLoading(false);
+        });
+
+      catalogPromiseRef.current = fetchPromise;
+      return fetchPromise;
+    },
+    [products, syncCartPricesWithCatalog]
+  );
+
   useEffect(() => {
     const storedCartItems = localStorage.getItem("cartItems");
     if (storedCartItems) {
       setCartItems(JSON.parse(storedCartItems));
     }
 
-    const syncCartPrices = async () => {
-      try {
-        const res = await axios.get(`${Base_Url}${getAllProductAPI}`);
-        const latestProducts = res?.data?.products;
-        if (!Array.isArray(latestProducts) || latestProducts.length === 0) return;
-
-        const priceMap = new Map(latestProducts.map((p) => [p._id, p]));
-        setCartItems((prev) => {
-          if (!Array.isArray(prev) || prev.length === 0) return prev;
-          let changed = false;
-          const synced = prev.map((item) => {
-            const fresh = priceMap.get(item._id);
-            if (!fresh) return item;
-
-            const itemVariantId = item.variantId || item.selectedVariant?.variantId;
-            if (itemVariantId && Array.isArray(fresh.variants)) {
-              const freshVariant = fresh.variants.find(
-                (v) => v.variantId === itemVariantId
-              );
-              if (freshVariant) {
-                const { offerPrice: vOffer, mrp: vMrp } = getVariantPricing(
-                  fresh,
-                  freshVariant
-                );
-                if (
-                  item.offerPrice !== vOffer ||
-                  item.mrp !== vMrp ||
-                  item.availableStockQty !== freshVariant.stock
-                ) {
-                  changed = true;
-                  return {
-                    ...item,
-                    offerPrice: vOffer,
-                    mrp: vMrp,
-                    availableStockQty: freshVariant.stock,
-                    selectedVariant: freshVariant,
-                    variantLabel: freshVariant.label,
-                    variantAttributes: freshVariant.attributes,
-                  };
-                }
-                return item;
-              }
-            }
-
-            if (
-              item.offerPrice !== fresh.offerPrice ||
-              item.mrp !== fresh.mrp ||
-              item.tekiskyPrice !== fresh.tekiskyPrice
-            ) {
-              changed = true;
-              return {
-                ...item,
-                offerPrice: fresh.offerPrice,
-                mrp: fresh.mrp,
-                tekiskyPrice: fresh.tekiskyPrice,
-              };
-            }
-            return item;
-          });
-          if (changed) {
-            localStorage.setItem("cartItems", JSON.stringify(synced));
-          }
-          return changed ? synced : prev;
-        });
-      } catch (err) {
-        // Non-blocking sync
-      }
-    };
-
-    syncCartPrices();
+    ensureApprovedProducts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ...
@@ -416,6 +456,8 @@ const AppContext = ({ children }) => {
         ToastContainer,
         products,
         setProducts,
+        productsLoading,
+        ensureApprovedProducts,
         categories,
         setCategories,
         singleItems,

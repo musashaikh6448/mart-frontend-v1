@@ -1,9 +1,7 @@
-import React, { useEffect, useState, useContext } from "react";
-import axios from "axios";
+import React, { useEffect, useMemo, useContext } from "react";
 import "../App.css";
 import { useParams, useLocation } from "react-router-dom";
 import { Context } from "../common/Context";
-import { Base_Url, getAllProductAPI } from "./Apis";
 import translations from "../common/Languages.json";
 import ProductCard from "./ProductCard";
 import { formatCategoryTitle } from "../Pages/mainProductUtils";
@@ -11,9 +9,7 @@ import { formatCategoryTitle } from "../Pages/mainProductUtils";
 const CategoryPage = () => {
   const location = useLocation();
   const { category } = useParams();
-  const [categoryProducts, setCategoryProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const { ToastContainer } = useContext(Context);
+  const { products, productsLoading: loading, ToastContainer } = useContext(Context);
 
   const decodedCategory = decodeURIComponent(category || "");
 
@@ -21,27 +17,15 @@ const CategoryPage = () => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
-  useEffect(() => {
-    const fetchCategoryProducts = async () => {
-      try {
-        const response = await axios.get(`${Base_Url}${getAllProductAPI}`);
-        const productsList = response?.data?.products || [];
-        const filteredProducts = productsList.filter(
-          (product) =>
-            product?.productCategory &&
-            product.productCategory.trim().toLowerCase() ===
-              decodedCategory.trim().toLowerCase()
-        );
-        setCategoryProducts(filteredProducts);
-        setLoading(false);
-      } catch (error) {
-        console.error("Error fetching category products:", error);
-        setLoading(false);
-      }
-    };
-
-    fetchCategoryProducts();
-  }, [category, decodedCategory]);
+  const categoryProducts = useMemo(() => {
+    const productsList = Array.isArray(products) ? products : [];
+    const target = decodedCategory.trim().toLowerCase();
+    return productsList.filter(
+      (product) =>
+        product?.productCategory &&
+        product.productCategory.trim().toLowerCase() === target
+    );
+  }, [products, decodedCategory]);
 
   if (loading) {
     return (

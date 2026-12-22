@@ -1,7 +1,7 @@
 
 // export const Base_Url = "https://tekiskymart-render.onrender.com";
 // export const Base_Url = "https://tekiskymart-railway-production.up.railway.app";
-export const Base_Url = "https://old-mart-backend.vercel.app";
+export const Base_Url =  process.env.REACT_APP_API_URL || "https://old-mart-backend.vercel.app";
 // export const Base_Url = "http://localhost:6060";
 
 //  Product APIS

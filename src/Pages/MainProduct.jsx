@@ -1,22 +1,18 @@
 import React, { useContext, useEffect, useState } from "react";
-import axios from "axios";
 import { Link, useLocation } from "react-router-dom";
 import { FaChevronRight } from "react-icons/fa";
 import "../App.css";
 import { Context } from "../common/Context";
 import translations from "../common/Languages.json";
-import { Base_Url, getAllProductAPI } from "../common/Apis";
 import { formatCategoryTitle, normalizeProducts } from "./mainProductUtils";
 import ProductCard from "../common/ProductCard";
 
 const ProductMain = () => {
   const location = useLocation();
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [isMobileViewport, setIsMobileViewport] = useState(
     () => window.innerWidth <= 767
   );
-  const { ToastContainer } = useContext(Context);
+  const { products, productsLoading: loading, ToastContainer } = useContext(Context);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -28,21 +24,6 @@ const ProductMain = () => {
     };
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const response = await axios.get(`${Base_Url}${getAllProductAPI}`);
-        setProducts(normalizeProducts(response?.data?.products));
-        setLoading(false);
-      } catch (err) {
-        console.error("Error fetching products:", err);
-        setLoading(false);
-      }
-    };
-
-    fetchProducts();
   }, []);
 
   const getCategoryProducts = (category) => {

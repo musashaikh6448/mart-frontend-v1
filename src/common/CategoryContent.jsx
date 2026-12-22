@@ -1,39 +1,26 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useContext, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import "../Assets/Styles/CategoryContent.css";
-import { Base_Url, getAllProductAPI } from "./Apis";
+import { Context } from "./Context";
 import { formatCategoryTitle } from "../Pages/mainProductUtils";
 
 const CategoryContent = () => {
-  const [categories, setCategories] = useState([]);
-  const [products, setProducts] = useState([]);
+  const { products } = useContext(Context);
   const [brokenImages, setBrokenImages] = useState({});
   const listRef = useRef(null);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const response = await fetch(`${Base_Url}${getAllProductAPI}`);
-        const data = await response.json();
-        const productsList = Array.isArray(data?.products) ? data.products : [];
-        const uniqueCategories = [
-          ...new Set(
-            productsList
-              .map((product) => product?.productCategory)
-              .filter((cat) => cat && cat !== "undefined" && cat !== "null")
-          ),
-        ];
-        setCategories(uniqueCategories);
-        setProducts(productsList);
-      } catch (error) {
-        console.error("Error fetching data:", error);
-      }
-    };
-
-    fetchData();
-  }, []);
+  const categories = useMemo(
+    () => [
+      ...new Set(
+        (Array.isArray(products) ? products : [])
+          .map((product) => product?.productCategory)
+          .filter((cat) => cat && cat !== "undefined" && cat !== "null")
+      ),
+    ],
+    [products]
+  );
 
   const handleCategoryClick = (category) => {
     navigate(`/category/${encodeURIComponent(category)}`);
@@ -105,6 +92,7 @@ const CategoryContent = () => {
                     alt={formattedTitle}
                     className="category-product-image"
                     loading="lazy"
+                    decoding="async"
                     onError={() =>
                       setBrokenImages((prev) => ({ ...prev, [category]: true }))
                     }

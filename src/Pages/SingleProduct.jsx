@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useEffect, useContext, useMemo } from "react";
 import axios from "axios";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import {
@@ -18,7 +18,7 @@ import {
 import "../Assets/Styles/SingleProduct.css";
 import { Context } from "../common/Context";
 import Swal from "sweetalert2";
-import { Base_Url, getAllProductAPI } from "../common/Apis";
+import { Base_Url } from "../common/Apis";
 import ProductCard from "../common/ProductCard";
 import { formatCategoryTitle, getRelatedProducts } from "./mainProductUtils";
 import {
@@ -42,9 +42,9 @@ const SingleProduct = () => {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [product, setProduct] = useState(null);
   const [selectedVariant, setSelectedVariant] = useState(null);
-  const [relatedProducts, setRelatedProducts] = useState([]);
 
   const {
+    products: catalogProducts,
     handleAddToCart,
     ToastContainer,
     handleSingleProductQuantity,
@@ -73,7 +73,6 @@ const SingleProduct = () => {
 
   useEffect(() => {
     let isCancelled = false;
-    setRelatedProducts([]);
 
     const fetchProduct = async () => {
       try {
@@ -102,33 +101,10 @@ const SingleProduct = () => {
     };
   }, [id, setSingleItems]);
 
-  useEffect(() => {
-    if (!product?._id || !product?.productCategory) {
-      setRelatedProducts([]);
-      return;
-    }
-
-    let isCancelled = false;
-
-    const fetchRelatedProducts = async () => {
-      try {
-        const response = await axios.get(`${Base_Url}${getAllProductAPI}`);
-        if (isCancelled) return;
-        const related = getRelatedProducts(response?.data?.products, product, 8);
-        setRelatedProducts(related);
-      } catch (error) {
-        console.error("Error fetching related products:", error);
-        if (!isCancelled) {
-          setRelatedProducts([]);
-        }
-      }
-    };
-
-    fetchRelatedProducts();
-    return () => {
-      isCancelled = true;
-    };
-  }, [product]);
+  const relatedProducts = useMemo(() => {
+    if (!product?._id || !product?.productCategory) return [];
+    return getRelatedProducts(catalogProducts, product, 8);
+  }, [catalogProducts, product]);
 
   useEffect(() => {
     if (!product) return;
