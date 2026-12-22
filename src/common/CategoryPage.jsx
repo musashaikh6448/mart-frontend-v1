@@ -1,9 +1,7 @@
 import React, { useEffect, useState, useContext } from "react";
 import axios from "axios";
 import "../App.css";
-import { useParams, Link, useLocation } from "react-router-dom";
-import { FaRegEye } from "react-icons/fa";
-import { IoIosAddCircle } from "react-icons/io";
+import { useParams, useLocation } from "react-router-dom";
 import { Context } from "../common/Context";
 import { Base_Url, getAllProductAPI } from "./Apis";
 import translations from "../common/Languages.json";
@@ -14,8 +12,7 @@ const CategoryPage = () => {
   const { category } = useParams();
   const [categoryProducts, setCategoryProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const { handleAddToCart, ToastContainer, quantity, handleBuyNow } =
-    useContext(Context);
+  const { ToastContainer } = useContext(Context);
 
   const decodedCategory = decodeURIComponent(category || "");
 

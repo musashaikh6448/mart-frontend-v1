@@ -18,7 +18,6 @@ const SpPaymentStep = () => {
     window.scrollTo(0, 0);
   }, [location.pathname, id]);
   const {
-    setCartItems,
     singleSubTotal,
     singleSavedAmount,
     singleDeliveryCharge,
@@ -27,7 +26,6 @@ const SpPaymentStep = () => {
     singleItems,
     setCustomerDetail,
     customerDetail,
-    swal,
     Swal,
   } = useContext(Context);
   const [showPopup, setShowPopup] = useState(false);
@@ -509,14 +507,14 @@ const SpPaymentStep = () => {
                         </div>
                         <div className="inline-otp-footer">
                           <span>
-                            {otpTimer > 0 ? (
+                            {!canResendOtp && otpTimer > 0 ? (
                               `Resend in ${otpTimer}s`
                             ) : (
                               <button
                                 type="button"
                                 className="inline-otp-resend"
                                 onClick={handleSendOtp}
-                                disabled={otpLoading}
+                                disabled={otpLoading || !canResendOtp}
                               >
                                 Resend OTP
                               </button>

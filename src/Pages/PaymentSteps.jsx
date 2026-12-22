@@ -28,11 +28,9 @@ const PaymentStep = () => {
     cardDeliveryCharge,
     setCustomerDetail,
     customerDetail,
-    swal,
     Swal,
   } = useContext(Context);
 
-  const [responseData, setResponseData] = useState([]);
   const navigate = useNavigate();
   const [formData, setFormData] = useState(customerDetail);
 
@@ -233,7 +231,6 @@ const PaymentStep = () => {
         payload
       );
       const data = orderResponse?.data;
-      setResponseData(data);
 
       if (data.success || orderResponse.status === 201) {
         closeModal();
@@ -492,14 +489,14 @@ const PaymentStep = () => {
                         </div>
                         <div className="inline-otp-footer">
                           <span>
-                            {otpTimer > 0 ? (
+                            {!canResendOtp && otpTimer > 0 ? (
                               `Resend in ${otpTimer}s`
                             ) : (
                               <button
                                 type="button"
                                 className="inline-otp-resend"
                                 onClick={handleSendOtp}
-                                disabled={otpLoading}
+                                disabled={otpLoading || !canResendOtp}
                               >
                                 Resend OTP
                               </button>

@@ -31,14 +31,6 @@ const DealOfTheDay = () => {
     return null; // or return an empty component
   }
 
-  const truncateProductName = (name) => {
-    const words = name.split(" ");
-    if (words.length > 1) {
-      return words.slice(0, 3).join(" ") + "...";
-    }
-    return name;
-  };
-
   const sliderSettings = {
     dots: false,
     infinite: true,

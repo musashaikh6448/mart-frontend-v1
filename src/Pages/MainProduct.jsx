@@ -1,18 +1,12 @@
 // Import necessary modules and components
 import React, { useContext, useEffect, useState } from "react";
 import axios from "axios";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { FaRegEye } from "react-icons/fa";
-import { IoIosAddCircle } from "react-icons/io";
+import { useLocation, useNavigate } from "react-router-dom";
 import "../App.css";
 import { Context } from "../common/Context";
 import translations from "../common/Languages.json";
 import { Base_Url, getAllProductAPI } from "../common/Apis";
-import {
-  getProductDisplayName,
-  getProductImageUrls,
-  normalizeProducts,
-} from "./mainProductUtils";
+import { normalizeProducts } from "./mainProductUtils";
 import ProductCard from "../common/ProductCard";
 
 const ProductMain = () => {
@@ -34,8 +28,7 @@ const ProductMain = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
-  const { handleAddToCart, ToastContainer, quantity, handleBuyNow } =
-    useContext(Context);
+  const { ToastContainer } = useContext(Context);
 
   // Fetch products on component mount
   useEffect(() => {
