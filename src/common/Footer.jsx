@@ -30,6 +30,10 @@ const MyFooter = () => {
             <li className="footer-nav-item">
               <Link to="/customer-support" className="footer-nav-link">Customer Support</Link>
             </li>
+
+            <li className="footer-nav-item">
+              <Link to="/return-refund-policy" className="footer-nav-link">Return &amp; Refund Policy</Link>
+            </li>
           </ul>
 
          
@@ -40,11 +44,11 @@ const MyFooter = () => {
             </li>
 
             <li className="footer-nav-item">
-              <Link className="footer-nav-link">Delivery within 24 hours</Link>
+              <Link to="/" className="footer-nav-link">Delivery within 24 hours</Link>
             </li>
 
             <li className="footer-nav-item">
-              <Link className="footer-nav-link">Returns without questions</Link>
+              <Link to="/return-refund-policy" className="footer-nav-link">Returns without questions</Link>
             </li>
 
             <li className="footer-nav-item">

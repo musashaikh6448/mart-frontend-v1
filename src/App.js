@@ -30,6 +30,7 @@ import ScrollToTopButton from "./common/ScrollToTopButton";
 import BackButton from "./common/BackButton";
 import UserLogin from "./Pages/UserLogin";
 import MyAccount from "./Pages/MyAccount";
+import ReturnRefundPolicy from "./Pages/ReturnRefundPolicy";
 import UserLoginModal from "./common/UserLoginModal";
 
 function App() {
@@ -102,6 +103,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/user-login" element={<UserLogin />} />
         <Route path="/my-account" element={<MyAccount />} />
+        <Route path="/return-refund-policy" element={<ReturnRefundPolicy />} />
         {userRole === "superadmin" && (
           <>
             <Route path="/create-user" element={<CreateUser />} />

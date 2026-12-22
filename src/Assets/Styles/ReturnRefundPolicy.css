@@ -1,0 +1,582 @@
+.policy-page-shell {
+  background-color: #f1f5f9;
+  padding: 18px 0 56px;
+}
+
+.policy-page-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+/* Heading Hero Card */
+.policy-hero-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 24px 28px;
+}
+
+.policy-hero-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.policy-back-shopping-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  background-color: #ffffff;
+  color: #004aad;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.policy-back-shopping-btn:hover {
+  background-color: #eff6ff;
+  border-color: #004aad;
+  color: #004aad;
+}
+
+.policy-btn-icon {
+  font-size: 14px;
+}
+
+.policy-updated-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background-color: #f8fafc;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.policy-badge-icon {
+  font-size: 13px;
+  color: #004aad;
+}
+
+.policy-main-heading {
+  font-size: 28px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 8px;
+  line-height: 1.25;
+}
+
+.policy-hero-summary {
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: #475569;
+  margin: 0;
+  max-width: 880px;
+}
+
+.policy-inline-link {
+  color: #004aad;
+  font-weight: 600;
+  text-decoration: underline;
+  word-break: break-word;
+}
+
+/* Important Highlighted Callout Box */
+.policy-callout-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-left: 4px solid #004aad;
+  border-radius: 8px;
+  padding: 18px 22px;
+}
+
+.policy-callout-icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background-color: #ffffff;
+  border: 1px solid #bfdbfe;
+  color: #004aad;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.policy-callout-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.policy-callout-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 8px;
+}
+
+.policy-callout-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.policy-callout-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #1e293b;
+  line-height: 1.5;
+}
+
+.policy-check-icon {
+  color: #004aad;
+  font-size: 15px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+/* Main Two-Column Grid */
+.policy-layout-grid {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.policy-toc-column {
+  position: sticky;
+  top: 120px;
+}
+
+.policy-toc-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.policy-toc-heading {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.policy-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.policy-toc-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
+  text-decoration: none;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.policy-toc-link:hover {
+  background-color: #f8fafc;
+  color: #004aad;
+}
+
+.policy-toc-link.active {
+  background-color: #eff6ff;
+  color: #004aad;
+  font-weight: 700;
+}
+
+.policy-toc-link-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.policy-toc-item-icon {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.policy-toc-arrow {
+  font-size: 13px;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+/* Sections Stack */
+.policy-sections-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.policy-section-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 22px 26px;
+  scroll-margin-top: 120px;
+}
+
+.policy-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.policy-section-icon-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background-color: #eff6ff;
+  color: #004aad;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.policy-section-code {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #004aad;
+  margin-bottom: 2px;
+}
+
+.policy-section-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.policy-body-text {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #334155;
+  margin: 0 0 10px;
+}
+
+.policy-body-text:last-child {
+  margin-bottom: 0;
+}
+
+.policy-spaced-top {
+  margin-top: 12px;
+}
+
+.policy-bullet-list {
+  list-style: disc;
+  margin: 8px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.policy-bullet-list li {
+  list-style: disc;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #334155;
+}
+
+.policy-note-strip {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #004aad;
+  border-radius: 6px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #1e293b;
+}
+
+.policy-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.policy-sub-card {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.policy-sub-card h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 6px;
+}
+
+.policy-sub-card p {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #475569;
+  margin: 0;
+}
+
+/* Contact Grid */
+.policy-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.policy-contact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.policy-contact-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #004aad;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.policy-contact-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  margin-bottom: 3px;
+}
+
+.policy-contact-value {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+/* Bottom Support Card */
+.policy-help-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 20px 24px;
+}
+
+.policy-help-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  flex: 1;
+  min-width: 240px;
+}
+
+.policy-help-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  background-color: #eff6ff;
+  color: #004aad;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.policy-help-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 4px;
+}
+
+.policy-help-text {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #475569;
+  margin: 0;
+}
+
+.policy-help-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.policy-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 18px;
+  background-color: #004aad;
+  color: #ffffff;
+  border: 1px solid #004aad;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.18s ease;
+}
+
+.policy-btn-primary:hover {
+  background-color: #003580;
+  color: #ffffff;
+}
+
+.policy-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 16px;
+  background-color: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.policy-btn-secondary:hover {
+  border-color: #004aad;
+  background-color: #f8fafc;
+  color: #004aad;
+}
+
+/* Tablet */
+@media (max-width: 991px) {
+  .policy-layout-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .policy-toc-column {
+    position: static;
+  }
+
+  .policy-toc-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .policy-contact-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .policy-page-shell {
+    padding: 12px 0 36px;
+  }
+
+  .policy-page-container {
+    padding: 0 12px;
+    gap: 12px;
+  }
+
+  .policy-hero-card,
+  .policy-section-card,
+  .policy-help-card {
+    padding: 16px 14px;
+    border-radius: 8px;
+  }
+
+  .policy-callout-box {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .policy-main-heading {
+    font-size: 22px;
+  }
+
+  .policy-toc-list {
+    grid-template-columns: 1fr;
+  }
+
+  .policy-info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .policy-help-actions {
+    width: 100%;
+  }
+
+  .policy-btn-primary,
+  .policy-btn-secondary {
+    flex: 1;
+    min-width: 120px;
+  }
+}

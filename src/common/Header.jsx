@@ -514,6 +514,16 @@ const Header = ({ onOpenLoginModal }) => {
                     Support
                   </Link>
                 </li>
+                <li className="tm-nav-tab-item">
+                  <Link
+                    to="/return-refund-policy"
+                    className={`tm-nav-tab-link ${
+                      currentPath === "/return-refund-policy" ? "active" : ""
+                    }`}
+                  >
+                    Return Policy
+                  </Link>
+                </li>
                 {customerToken && (
                   <li className="tm-nav-tab-item">
                     <Link
@@ -808,6 +818,15 @@ const Header = ({ onOpenLoginModal }) => {
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
                     Customer Support
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/return-refund-policy"
+                    className="tm-drawer-link"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Return &amp; Refund Policy
                   </Link>
                 </li>
               </ul>
