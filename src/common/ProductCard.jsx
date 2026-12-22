@@ -52,6 +52,10 @@ const ProductCard = ({ product, index }) => {
 
   const enabledVariants = getEnabledVariants(product);
   const defaultVariant = getDefaultVariant(product);
+  const hasMultipleVariants = enabledVariants.length > 1;
+  const minVariantPrice = hasMultipleVariants
+    ? Math.min(...enabledVariants.map((v) => Number(v.price ?? offerPrice)))
+    : offerPrice;
   const isOutOfStock =
     enabledVariants.length > 0
       ? !enabledVariants.some((v) => Number(v.stock || 0) > 0)
@@ -97,8 +101,8 @@ const ProductCard = ({ product, index }) => {
   };
 
   const onCardClick = (e) => {
-    // Avoid triggering if action button clicked
-    if (e.target.closest("button")) return;
+    // Avoid double navigation when inner Link or action button is clicked
+    if (e.target.closest("button, a")) return;
     navigate(`/single-product/${product._id}`);
   };
 
@@ -167,6 +171,12 @@ const ProductCard = ({ product, index }) => {
               {displayName}
             </h3>
           </Link>
+
+          {hasMultipleVariants && (
+            <span className="product-card-variant-hint">
+              {enabledVariants.length} options · From ₹{minVariantPrice.toLocaleString("en-IN")}
+            </span>
+          )}
 
           {/* Rating if available */}
           {product?.rating > 0 && (

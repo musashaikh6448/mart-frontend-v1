@@ -4,6 +4,8 @@ import "@testing-library/jest-dom";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import axios from "axios";
 import AppContext, { Context } from "../common/Context";
+import BackButton from "../common/BackButton";
+import ProductCard from "../common/ProductCard";
 import SingleProduct from "./SingleProduct";
 
 jest.mock("axios", () => ({
@@ -162,9 +164,11 @@ describe("SingleProduct variant selection and dynamic pricing", () => {
     });
 
     render(
-      <MemoryRouter initialEntries={["/single-product/cloth-shirt-1"]}>
+      <MemoryRouter initialEntries={["/category/CLOTHES", "/single-product/cloth-shirt-1"]} initialIndex={1}>
         <AppContext>
+          <BackButton />
           <Routes>
+            <Route path="/category/CLOTHES" element={<div data-testid="prev-category-page">Previous Page</div>} />
             <Route path="/single-product/:id" element={<SingleProduct />} />
           </Routes>
         </AppContext>
@@ -180,5 +184,86 @@ describe("SingleProduct variant selection and dynamic pricing", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^Blue$/i }));
     expect(screen.getByTestId("single-product-price")).toHaveTextContent("₹899");
+
+    // Clicking Back button returns to the previous route
+    fireEvent.click(screen.getByRole("button", { name: /go back to previous page/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId("prev-category-page")).toBeInTheDocument();
+    });
+  });
+
+  it("navigates via ProductCard Link once and returns to previous page on a single Back click", async () => {
+    const sampleProd = {
+      _id: "perf-zumar",
+      productId: "TM_PERF_1370",
+      productCategory: "PERFUMES",
+      productType: "Perfume",
+      productBrand: "Ahmed Al Maghribi",
+      productName: "Zumar",
+      availableStockQty: 36,
+      mrp: 8999,
+      offerPrice: 8999,
+      description: "Perfume Zumar",
+      imageURL: ["/uploads/products/zumar.jpg"],
+      variants: [
+        { variantId: "VAR_2ML", label: "2ml", attributes: { size: "2ml" }, price: 499, mrp: 499, stock: 18, enabled: true },
+      ],
+    };
+
+    axios.get.mockImplementation((url) => {
+      if (url.includes("/product/getoneproduct/")) {
+        return Promise.resolve({ data: { getOneProduct: sampleProd } });
+      }
+      if (url.includes("/product/approved")) {
+        return Promise.resolve({ data: { products: [sampleProd] } });
+      }
+      return Promise.resolve({ data: {} });
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/", "/category/PERFUMES"]} initialIndex={1}>
+        <AppContext>
+          <BackButton />
+          <Routes>
+            <Route path="/" element={<div data-testid="home-view">Home Page</div>} />
+            <Route
+              path="/category/PERFUMES"
+              element={
+                <div data-testid="category-list-view">
+                  <ProductCard product={sampleProd} index={0} />
+                </div>
+              }
+            />
+            <Route path="/single-product/:id" element={<SingleProduct />} />
+          </Routes>
+        </AppContext>
+      </MemoryRouter>
+    );
+
+    // Category page itself displays Back button
+    expect(screen.getByRole("button", { name: /go back to previous page/i })).toBeInTheDocument();
+
+    // Click the product title link inside ProductCard
+    fireEvent.click(screen.getByText("Zumar"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("single-product-price")).toHaveTextContent("₹499");
+    });
+
+    // Single click on Back returns to /category/PERFUMES, then another click returns to Home /
+    fireEvent.click(screen.getByRole("button", { name: /go back to previous page/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("category-list-view")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /go back to previous page/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("home-view")).toBeInTheDocument();
+    });
+
+    // Home route hides Back button
+    expect(screen.queryByRole("button", { name: /go back to previous page/i })).not.toBeInTheDocument();
   });
 });

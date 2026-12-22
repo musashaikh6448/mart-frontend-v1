@@ -6,6 +6,7 @@ import { Context } from "../common/Context";
 import { Base_Url, getAllProductAPI } from "./Apis";
 import translations from "../common/Languages.json";
 import ProductCard from "./ProductCard";
+import { formatCategoryTitle } from "../Pages/mainProductUtils";
 
 const CategoryPage = () => {
   const location = useLocation();
@@ -28,7 +29,8 @@ const CategoryPage = () => {
         const filteredProducts = productsList.filter(
           (product) =>
             product?.productCategory &&
-            product.productCategory.trim().toLowerCase() === decodedCategory.trim().toLowerCase()
+            product.productCategory.trim().toLowerCase() ===
+              decodedCategory.trim().toLowerCase()
         );
         setCategoryProducts(filteredProducts);
         setLoading(false);
@@ -43,50 +45,66 @@ const CategoryPage = () => {
 
   if (loading) {
     return (
-      <div className="product-main">
+      <div className="category-page-shell">
         <ToastContainer />
-
-        <div className="product-grid">
-          {[...Array(12)].map((_, index) => (
-            <div className="showcase skeleton" key={index}>
-              <div className="showcase-banner">
-                <div className="skeleton-img default"></div>
-                <div className="skeleton-img hover"></div>
-                <div className="showcase-actions">
-                  <div className="skeleton-btn"></div>
-                  <div className="skeleton-btn"></div>
+        <div className="category-page-card">
+          <div className="product-grid">
+            {[...Array(8)].map((_, index) => (
+              <div className="product-skeleton-card" key={index} aria-hidden="true">
+                <div className="product-skeleton-img" />
+                <div className="product-skeleton-body">
+                  <div className="product-skeleton-line short" />
+                  <div className="product-skeleton-line" />
+                  <div className="product-skeleton-line medium" />
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="product-main">
-      <ToastContainer />
-      <h5 className="heading-of-category">
-        <div>
-          {translations.translations[decodedCategory] &&
-            translations.translations[decodedCategory]["mr"]}
-        </div>
-        <div>{decodedCategory !== "undefined" ? decodedCategory : ""}</div>
-        <div>
-          {translations.translations[decodedCategory] &&
-            translations.translations[decodedCategory]["ur"]}
-        </div>
-      </h5>
+  const categoryTranslations = translations.translations?.[decodedCategory];
+  const translationLine = [
+    categoryTranslations?.mr?.trim(),
+    categoryTranslations?.ur?.trim(),
+  ]
+    .filter(Boolean)
+    .join(" / ");
 
-      <div className="product-grid">
-        {categoryProducts.map((product, index) => (
-          <ProductCard
-            key={product?._id || index}
-            product={product}
-            index={index}
-          />
-        ))}
+  const displayTitle =
+    decodedCategory && decodedCategory !== "undefined"
+      ? formatCategoryTitle(decodedCategory)
+      : "Products";
+
+  return (
+    <div className="category-page-shell">
+      <ToastContainer />
+
+      <div className="category-page-card">
+        <div className="section-header-bar category-page-header">
+          <div className="section-header-title-group">
+            <h1 className="section-heading-text">{displayTitle}</h1>
+            {translationLine && (
+              <span className="section-subtitle-text">{translationLine}</span>
+            )}
+          </div>
+          <span className="category-count-label">
+            {categoryProducts.length}{" "}
+            {categoryProducts.length === 1 ? "Product" : "Products"}
+          </span>
+        </div>
+
+        <div className="product-grid">
+          {categoryProducts.map((product, index) => (
+            <ProductCard
+              key={product?._id || index}
+              product={product}
+              index={index}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

@@ -1,11 +1,15 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import "../Assets/Styles/CategoryContent.css";
 import { Base_Url, getAllProductAPI } from "./Apis";
+import { formatCategoryTitle } from "../Pages/mainProductUtils";
 
-const ProductList = () => {
+const CategoryContent = () => {
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
+  const [brokenImages, setBrokenImages] = useState({});
+  const listRef = useRef(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -35,17 +39,58 @@ const ProductList = () => {
     navigate(`/category/${encodeURIComponent(category)}`);
   };
 
+  const handleScrollStrip = (direction) => {
+    if (!listRef.current) return;
+    listRef.current.scrollBy({
+      left: direction * 340,
+      behavior: "smooth",
+    });
+  };
+
   return (
-    <div className="category-product-list-container">
-      <h3>Categories</h3>
-      <ul className="category-product-list category-has-scrollbar">
+    <section
+      className="category-product-list-container"
+      aria-label="Shop by Category"
+    >
+      <div className="section-header-bar">
+        <div className="section-header-title-group">
+          <h2 className="section-heading-text">Shop by Category</h2>
+        </div>
+
+        <div className="section-nav-controls">
+          <button
+            type="button"
+            className="section-scroll-arrow-btn"
+            onClick={() => handleScrollStrip(-1)}
+            aria-label="Scroll categories left"
+          >
+            <FaChevronLeft />
+          </button>
+          <button
+            type="button"
+            className="section-scroll-arrow-btn"
+            onClick={() => handleScrollStrip(1)}
+            aria-label="Scroll categories right"
+          >
+            <FaChevronRight />
+          </button>
+        </div>
+      </div>
+
+      <ul
+        className="category-product-list category-has-scrollbar"
+        ref={listRef}
+      >
         {categories.map((category, index) => {
           const categoryProduct = products.find(
             (product) =>
               product?.productCategory &&
-              product.productCategory.trim().toLowerCase() === String(category).trim().toLowerCase()
+              product.productCategory.trim().toLowerCase() ===
+                String(category).trim().toLowerCase()
           );
           const categoryImg = categoryProduct?.imageURL?.[0] || "";
+          const formattedTitle = formatCategoryTitle(category);
+          const showFallback = !categoryImg || brokenImages[category];
 
           return (
             <li
@@ -54,25 +99,29 @@ const ProductList = () => {
               onClick={() => handleCategoryClick(category)}
             >
               <div className="category-product-info">
-                {categoryImg ? (
+                {!showFallback ? (
                   <img
                     src={categoryImg}
-                    alt={category}
+                    alt={formattedTitle}
                     className="category-product-image"
+                    loading="lazy"
+                    onError={() =>
+                      setBrokenImages((prev) => ({ ...prev, [category]: true }))
+                    }
                   />
                 ) : (
                   <div className="category-product-image fallback-category-img">
-                    {String(category).charAt(0)}
+                    {formattedTitle.charAt(0)}
                   </div>
                 )}
-                <div className="category-product-category">{category}</div>
+                <div className="category-product-category">{formattedTitle}</div>
               </div>
             </li>
           );
         })}
       </ul>
-    </div>
+    </section>
   );
 };
 
-export default ProductList;
+export default CategoryContent;

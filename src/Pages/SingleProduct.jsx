@@ -1,7 +1,7 @@
 // Import necessary dependencies
 import React, { useState, useEffect, useContext } from "react";
 import axios from "axios";
-import { FaMinus, FaPlus} from "react-icons/fa";
+import { FaMinus, FaPlus } from "react-icons/fa";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";

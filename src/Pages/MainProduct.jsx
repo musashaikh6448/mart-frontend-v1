@@ -1,36 +1,35 @@
-// Import necessary modules and components
 import React, { useContext, useEffect, useState } from "react";
 import axios from "axios";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { FaChevronRight } from "react-icons/fa";
 import "../App.css";
 import { Context } from "../common/Context";
 import translations from "../common/Languages.json";
 import { Base_Url, getAllProductAPI } from "../common/Apis";
-import { normalizeProducts } from "./mainProductUtils";
+import { formatCategoryTitle, normalizeProducts } from "./mainProductUtils";
 import ProductCard from "../common/ProductCard";
 
 const ProductMain = () => {
   const location = useLocation();
-
-  const getCategoryProducts = (category, isMobile) => {
-    const maxProducts = isMobile ? 4 : 12;
-    const normalizedProducts = normalizeProducts(products);
-    const filteredProducts = normalizedProducts.filter(
-      (product) => product?.productCategory === category
-    );
-    return [...filteredProducts].reverse().slice(0, maxProducts);
-  };
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [isMobileViewport, setIsMobileViewport] = useState(
+    () => window.innerWidth <= 767
+  );
+  const { ToastContainer } = useContext(Context);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
-  const { ToastContainer } = useContext(Context);
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobileViewport(window.innerWidth <= 767);
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
-  // Fetch products on component mount
   useEffect(() => {
     const fetchProducts = async () => {
       try {
@@ -46,22 +45,27 @@ const ProductMain = () => {
     fetchProducts();
   }, []);
 
-  // Render skeleton loading effect
+  const getCategoryProducts = (category) => {
+    const maxProducts = isMobileViewport ? 4 : 8;
+    const normalizedProducts = normalizeProducts(products);
+    const filteredProducts = normalizedProducts.filter(
+      (product) => product?.productCategory === category
+    );
+    return [...filteredProducts].reverse().slice(0, maxProducts);
+  };
+
   if (loading) {
     return (
-      <div className="product-main notification-toadt">
+      <div className="home-catalog-wrapper">
         <ToastContainer />
-
         <div className="product-grid">
-          {[...Array(12)].map((_, index) => (
-            <div className="showcase skeleton" key={index}>
-              <div className="showcase-banner">
-                <div className="skeleton-img default"></div>
-                <div className="skeleton-img hover"></div>
-                <div className="showcase-actions">
-                  <div className="skeleton-btn"></div>
-                  <div className="skeleton-btn"></div>
-                </div>
+          {[...Array(8)].map((_, index) => (
+            <div className="product-skeleton-card" key={index} aria-hidden="true">
+              <div className="product-skeleton-img" />
+              <div className="product-skeleton-body">
+                <div className="product-skeleton-line short" />
+                <div className="product-skeleton-line" />
+                <div className="product-skeleton-line medium" />
               </div>
             </div>
           ))}
@@ -70,63 +74,68 @@ const ProductMain = () => {
     );
   }
 
+  const categoryList = Array.from(
+    new Set(
+      normalizeProducts(products).map((product) => product?.productCategory)
+    )
+  ).filter(Boolean);
+
   return (
-    <div className="product-main">
+    <div className="home-catalog-wrapper">
       <ToastContainer />
 
-      {Array.from(
-        new Set(normalizeProducts(products).map((product) => product?.productCategory))
-      )
-        .filter(Boolean)
-        .map((category) => (
-          <div key={category}>
-            <h5
-              className="heading-of-category"
-              onClick={() => {
-                navigate(`/category/${category}`);
-              }}
-            >
-              <div>
-                {translations.translations[category] &&
-                  translations.translations[category]["mr"]}
+      {categoryList.map((category) => {
+        const categoryItems = getCategoryProducts(category);
+        const categoryTranslations = translations.translations?.[category];
+        const translationLine = [
+          categoryTranslations?.mr?.trim(),
+          categoryTranslations?.ur?.trim(),
+        ]
+          .filter(Boolean)
+          .join(" / ");
+
+        return (
+          <section
+            key={category}
+            className="home-category-section"
+            aria-label={formatCategoryTitle(category)}
+          >
+            <div className="section-header-bar">
+              <div className="section-header-title-group">
+                <h2 className="section-heading-text">
+                  <Link
+                    to={`/category/${encodeURIComponent(category)}`}
+                    className="section-heading-link"
+                  >
+                    {formatCategoryTitle(category)}
+                  </Link>
+                </h2>
+                {translationLine && (
+                  <span className="section-subtitle-text">{translationLine}</span>
+                )}
               </div>
-              <div>{category}</div>
-              <div>
-                {translations.translations[category] &&
-                  translations.translations[category]["ur"]}
-              </div>
-            </h5>
+
+              <Link
+                to={`/category/${encodeURIComponent(category)}`}
+                className="section-view-all-btn"
+              >
+                <span>View All</span>
+                <FaChevronRight className="section-view-all-icon" />
+              </Link>
+            </div>
 
             <div className="product-grid">
-              {getCategoryProducts(category, window.innerWidth <= 768).map(
-                (product, index) => (
-                  <ProductCard
-                    key={product?._id || index}
-                    product={product}
-                    index={index}
-                  />
-                )
-              )}
+              {categoryItems.map((product, index) => (
+                <ProductCard
+                  key={product?._id || index}
+                  product={product}
+                  index={index}
+                />
+              ))}
             </div>
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                marginTop: "20px",
-              }}
-            >
-              <button
-                className="viewAll-btn"
-                onClick={() => {
-                  navigate(`/category/${category}`);
-                }}
-              >
-                View More
-              </button>
-            </div>
-          </div>
-        ))}
+          </section>
+        );
+      })}
     </div>
   );
 };

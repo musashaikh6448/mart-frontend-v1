@@ -63,3 +63,29 @@ export const getRelatedProducts = (allProducts, currentProduct, limit = 8) => {
     .slice(0, limit)
     .map((entry) => entry.item);
 };
+
+const CATEGORY_DISPLAY_OVERRIDES = {
+  "TOY'S": "Toys",
+  "DISPOSABLE ITEM'S": "Disposable Items",
+  "HOME DECORE": "Home Decor",
+  "GIFT-ITEMS": "Gift Items",
+  FOOTWERE: "Footwear",
+};
+
+export const formatCategoryTitle = (category) => {
+  const raw = String(category ?? "").trim();
+  if (!raw) return "";
+  const upper = raw.toUpperCase();
+  if (CATEGORY_DISPLAY_OVERRIDES[upper]) {
+    return CATEGORY_DISPLAY_OVERRIDES[upper];
+  }
+  return raw
+    .replace(/-/g, " ")
+    .replace(/\s+/g, " ")
+    .split(" ")
+    .map((word) => {
+      if (word === "&") return "&";
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(" ");
+};

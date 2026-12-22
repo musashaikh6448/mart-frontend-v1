@@ -27,6 +27,7 @@ import OrderBill from "./Pages/OrderBill";
 import ExcelUploader from "./Pages/ExcelUploader";
 import Customers from "./Pages/Customers";
 import ScrollToTopButton from "./common/ScrollToTopButton";
+import BackButton from "./common/BackButton";
 import UserLogin from "./Pages/UserLogin";
 import MyAccount from "./Pages/MyAccount";
 import UserLoginModal from "./common/UserLoginModal";
@@ -94,6 +95,8 @@ function App() {
         onClose={() => setIsAuthModalOpen(false)}
         onSuccess={() => setIsAuthModalOpen(false)}
       />
+
+      <BackButton />
 
       <Routes>
         <Route path="/login" element={<Login />} />

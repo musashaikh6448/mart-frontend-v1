@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
@@ -12,95 +12,76 @@ import clothesMobile from "../Assets/Images/New fashion collection promotion Ins
 import watch from "../Assets/Images/festive_season_banner.png";
 import watchMobile from "../Assets/Images/WhatsApp Image 2024-02-28 at 12.14.45_589a89d9.jpg";
 import { Link } from "react-router-dom";
+import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
+
+const BANNER_SLIDES = [
+  { to: "/category/DATES", desktop: dates, mobile: datesMobile, alt: "Dates collection" },
+  { to: "/category/PERFUMES", desktop: perfume, mobile: perfumeMobile, alt: "Perfumes collection" },
+  { to: "/category/CLOTHES", desktop: clothes, mobile: clothesMobile, alt: "Clothing collection" },
+  { to: "/category/WATCHES", desktop: watch, mobile: watchMobile, alt: "Watches collection" },
+];
 
 const Banner = () => {
-  const isMobile = window.innerWidth <= 768;
+  const sliderRef = useRef(null);
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 768);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth <= 768);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   const settings = {
-    dots: false,
+    dots: true,
     infinite: true,
-    speed: 500,
+    speed: 650,
+    cssEase: "cubic-bezier(0.22, 1, 0.36, 1)",
     slidesToShow: 1,
     slidesToScroll: 1,
     autoplay: true,
-    autoplaySpeed: 3000,
-    responsive: [
-      {
-        breakpoint: 768,
-        settings: {
-          slidesToShow: 1,
-          slidesToScroll: 1,
-        },
-      },
-      {
-        breakpoint: 992,
-        settings: {
-          slidesToShow: 1,
-          slidesToScroll: 1,
-        },
-      },
-      {
-        breakpoint: 1200,
-        settings: {
-          slidesToShow: 1,
-          slidesToScroll: 1,
-        },
-      },
-    ],
+    autoplaySpeed: 4000,
+    pauseOnHover: true,
+    swipeToSlide: true,
+    touchThreshold: 12,
+    arrows: false,
   };
 
   return (
-    <div className="banner-container">
-      <Slider {...settings}>
-        <Link to="/category/DATES">
-          <div className="banner-slide-mobile">
-            <img
-              src={isMobile ? datesMobile : dates}
-              alt="Slide 1"
-              className="banner-slide-image-mobile"
-            />
-          </div>
-        </Link>
-        <Link to="/category/PERFUMES">
-          <div className="banner-slide-mobile">
-            <img
-              src={isMobile ? perfumeMobile : perfume}
-              alt="Slide 2"
-              className="banner-slide-image-mobile"
-            />
-          </div>
-        </Link>
-        <Link to="/category/CLOTHES">
-          <div className="banner-slide-mobile">
-            <img
-              src={isMobile ? clothesMobile : clothes}
-              alt="Slide 3"
-              className="banner-slide-image-mobile"
-            />
-          </div>
-        </Link>
-        <Link to="/category/WATCHES">
-          <div className="banner-slide-mobile">
-            <img
-              src={isMobile ? watchMobile : watch}
-              alt="Slide 4"
-              className="banner-slide-image-mobile"
-            />
-          </div>
-        </Link>
-        {/* {isMobile && (
-          <Link to="/category/KIRANA%20DUKAAN">
-            <div className="banner-slide-mobile">
-              <img
-                src={kiranaMobile}
-                alt="Slide 5"
-                className="banner-slide-image-mobile"
-              />
+    <section className="banner-container" aria-label="Featured collections">
+      <div className="banner-slider-shell">
+        <button
+          type="button"
+          className="banner-arrow-btn prev"
+          onClick={() => sliderRef.current?.slickPrev()}
+          aria-label="Previous banner"
+        >
+          <FaChevronLeft />
+        </button>
+
+        <Slider ref={sliderRef} {...settings}>
+          {BANNER_SLIDES.map((slide) => (
+            <div key={slide.to}>
+              <Link to={slide.to} className="banner-slide-mobile">
+                <img
+                  src={isMobile ? slide.mobile : slide.desktop}
+                  alt={slide.alt}
+                  className="banner-slide-image-mobile"
+                />
+              </Link>
             </div>
-          </Link>
-        )} */}
-      </Slider>
-    </div>
+          ))}
+        </Slider>
+
+        <button
+          type="button"
+          className="banner-arrow-btn next"
+          onClick={() => sliderRef.current?.slickNext()}
+          aria-label="Next banner"
+        >
+          <FaChevronRight />
+        </button>
+      </div>
+    </section>
   );
 };
 

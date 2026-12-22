@@ -1,4 +1,5 @@
 import {
+  formatCategoryTitle,
   getProductDisplayName,
   getProductImageUrls,
   getRelatedProducts,
@@ -74,5 +75,14 @@ describe("mainProductUtils", () => {
     expect(getRelatedProducts([{ _id: "2", productCategory: "BOOKS" }], {})).toEqual(
       []
     );
+  });
+
+  it("formats catalog category headings into clean Title Case", () => {
+    expect(formatCategoryTitle("PERFUMES")).toBe("Perfumes");
+    expect(formatCategoryTitle("HOME & KITCHEN")).toBe("Home & Kitchen");
+    expect(formatCategoryTitle("TOY'S")).toBe("Toys");
+    expect(formatCategoryTitle("DISPOSABLE ITEM'S")).toBe("Disposable Items");
+    expect(formatCategoryTitle("GIFT-ITEMS")).toBe("Gift Items");
+    expect(formatCategoryTitle("")).toBe("");
   });
 });
