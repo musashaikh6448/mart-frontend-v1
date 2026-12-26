@@ -1,4 +1,4 @@
-import React, { useContext, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import "../Assets/Styles/CategoryContent.css";
@@ -8,6 +8,8 @@ import { formatCategoryTitle } from "../Pages/mainProductUtils";
 const CategoryContent = () => {
   const { products } = useContext(Context);
   const [brokenImages, setBrokenImages] = useState({});
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
   const listRef = useRef(null);
   const navigate = useNavigate();
 
@@ -22,6 +24,19 @@ const CategoryContent = () => {
     [products]
   );
 
+  const updateScrollState = useCallback(() => {
+    const el = listRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateScrollState();
+    window.addEventListener("resize", updateScrollState);
+    return () => window.removeEventListener("resize", updateScrollState);
+  }, [categories, updateScrollState]);
+
   const handleCategoryClick = (category) => {
     navigate(`/category/${encodeURIComponent(category)}`);
   };
@@ -29,7 +44,7 @@ const CategoryContent = () => {
   const handleScrollStrip = (direction) => {
     if (!listRef.current) return;
     listRef.current.scrollBy({
-      left: direction * 340,
+      left: direction * 420,
       behavior: "smooth",
     });
   };
@@ -49,6 +64,7 @@ const CategoryContent = () => {
             type="button"
             className="section-scroll-arrow-btn"
             onClick={() => handleScrollStrip(-1)}
+            disabled={!canScrollLeft}
             aria-label="Scroll categories left"
           >
             <FaChevronLeft />
@@ -57,6 +73,7 @@ const CategoryContent = () => {
             type="button"
             className="section-scroll-arrow-btn"
             onClick={() => handleScrollStrip(1)}
+            disabled={!canScrollRight}
             aria-label="Scroll categories right"
           >
             <FaChevronRight />
@@ -64,10 +81,23 @@ const CategoryContent = () => {
         </div>
       </div>
 
-      <ul
-        className="category-product-list category-has-scrollbar"
-        ref={listRef}
-      >
+      <div className="category-strip-viewport">
+        {canScrollLeft && (
+          <button
+            type="button"
+            className="category-edge-arrow prev"
+            onClick={() => handleScrollStrip(-1)}
+            aria-label="Scroll categories left"
+          >
+            <FaChevronLeft />
+          </button>
+        )}
+
+        <ul
+          className="category-product-list category-has-scrollbar"
+          ref={listRef}
+          onScroll={updateScrollState}
+        >
         {categories.map((category, index) => {
           const categoryProduct = products.find(
             (product) =>
@@ -107,7 +137,19 @@ const CategoryContent = () => {
             </li>
           );
         })}
-      </ul>
+        </ul>
+
+        {canScrollRight && (
+          <button
+            type="button"
+            className="category-edge-arrow next"
+            onClick={() => handleScrollStrip(1)}
+            aria-label="Scroll categories right"
+          >
+            <FaChevronRight />
+          </button>
+        )}
+      </div>
     </section>
   );
 };

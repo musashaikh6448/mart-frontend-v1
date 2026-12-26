@@ -31,6 +31,7 @@ import BackButton from "./common/BackButton";
 import UserLogin from "./Pages/UserLogin";
 import MyAccount from "./Pages/MyAccount";
 import ReturnRefundPolicy from "./Pages/ReturnRefundPolicy";
+import WishlistPage from "./Pages/WishlistPage";
 import UserLoginModal from "./common/UserLoginModal";
 
 function App() {
@@ -103,6 +104,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/user-login" element={<UserLogin />} />
         <Route path="/my-account" element={<MyAccount />} />
+        <Route path="/wishlist" element={<WishlistPage />} />
         <Route path="/return-refund-policy" element={<ReturnRefundPolicy />} />
         {userRole === "superadmin" && (
           <>

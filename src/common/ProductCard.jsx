@@ -1,8 +1,6 @@
 import React, { useContext, useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import axios from "axios";
 import { Context } from "./Context";
-import { Base_Url, customerWishlistAPI } from "./Apis";
 import "../Assets/Styles/ProductCard.css";
 import { FaHeart, FaRegHeart, FaStar, FaShoppingCart, FaBolt } from "react-icons/fa";
 import { getProductDisplayName, getProductImageUrls } from "../Pages/mainProductUtils";
@@ -11,13 +9,10 @@ import emptyCartImg from "../Assets/Images/emptyCart.jpg";
 
 const ProductCard = ({ product, index }) => {
   const navigate = useNavigate();
-  const { handleAddToCart, handleBuyNow } = useContext(Context);
-  const [isInWishlist, setIsInWishlist] = useState(false);
+  const { handleAddToCart, handleBuyNow, wishlistIds = [], toggleWishlist } = useContext(Context);
   const [imgError, setImgError] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
   const imgRef = useRef(null);
-
-  const customerToken = localStorage.getItem("customerToken");
 
   useEffect(() => {
     setImgError(false);
@@ -28,17 +23,9 @@ const ProductCard = ({ product, index }) => {
     }
   }, [product?._id, product?.imageURL]);
 
-  // Check wishlist state from localStorage
-  useEffect(() => {
-    try {
-      const savedWishlist = JSON.parse(localStorage.getItem("customerWishlist") || "[]");
-      setIsInWishlist(savedWishlist.includes(product?._id));
-    } catch (e) {
-      setIsInWishlist(false);
-    }
-  }, [product?._id]);
-
   if (!product) return null;
+
+  const isInWishlist = Boolean(product?._id && wishlistIds.includes(String(product._id)));
 
   const displayName = getProductDisplayName(product) || "Product";
   const images = getProductImageUrls(product);
@@ -69,34 +56,8 @@ const ProductCard = ({ product, index }) => {
     e.preventDefault();
     e.stopPropagation();
 
-    const newStatus = !isInWishlist;
-    setIsInWishlist(newStatus);
-
-    try {
-      let savedWishlist = JSON.parse(localStorage.getItem("customerWishlist") || "[]");
-      if (newStatus) {
-        if (!savedWishlist.includes(product._id)) savedWishlist.push(product._id);
-      } else {
-        savedWishlist = savedWishlist.filter((id) => id !== product._id);
-      }
-      localStorage.setItem("customerWishlist", JSON.stringify(savedWishlist));
-
-      if (customerToken) {
-        if (newStatus) {
-          await axios.post(
-            `${Base_Url}${customerWishlistAPI}`,
-            { productId: product._id },
-            { headers: { Authorization: `Bearer ${customerToken}` } }
-          );
-        } else {
-          await axios.delete(
-            `${Base_Url}${customerWishlistAPI}/${product._id}`,
-            { headers: { Authorization: `Bearer ${customerToken}` } }
-          );
-        }
-      }
-    } catch (err) {
-      console.warn("Wishlist sync notice:", err);
+    if (typeof toggleWishlist === "function" && product?._id) {
+      await toggleWishlist(product._id);
     }
   };
 

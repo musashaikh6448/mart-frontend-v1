@@ -60,7 +60,7 @@
 .tm-header-main-inner {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 10px 20px;
+  padding: 6px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -98,13 +98,15 @@
   display: inline-flex;
   align-items: center;
   text-decoration: none;
+  flex-shrink: 0;
 }
 
 .tm-brand-logo {
-  height: 60px;
+  height: 76px;
   width: auto;
-  max-width: 210px;
+  max-width: 240px;
   object-fit: contain;
+  image-rendering: -webkit-optimize-contrast;
   display: block;
 }
 
@@ -338,6 +340,31 @@
   color: #004aad;
 }
 
+.tm-wishlist-action-btn.active {
+  border-color: #e11d48;
+  background-color: #fff1f2;
+  color: #be123c;
+}
+
+.tm-wishlist-heart-icon {
+  color: #e11d48;
+}
+
+.tm-wishlist-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: #e11d48;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .tm-cart-badge {
   display: inline-flex;
   align-items: center;
@@ -390,28 +417,35 @@
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  background-color: rgba(255, 255, 255, 0.14);
+  background-color: rgba(255, 255, 255, 0.16);
   color: #ffffff;
   font-size: 11px;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 0.18s ease;
+  transition: background-color 0.18s ease, opacity 0.18s ease;
 }
 
-.tm-nav-scroll-btn:hover {
-  background-color: rgba(255, 255, 255, 0.26);
+.tm-nav-scroll-btn:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.28);
+}
+
+.tm-nav-scroll-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .tm-nav-tabs-track {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   flex: 1;
+  min-width: 0;
   overflow-x: auto;
   scroll-behavior: smooth;
+  scroll-padding-inline: 12px;
   scrollbar-width: none;
   margin: 0;
-  padding: 0;
+  padding: 0 6px;
   list-style: none;
 }
 
@@ -427,7 +461,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  padding: 11px 13px;
+  padding: 11px 11px;
   color: rgba(255, 255, 255, 0.9);
   font-size: 13px;
   font-weight: 500;
@@ -599,8 +633,8 @@
   }
 
   .tm-brand-logo {
-    height: 50px;
-    max-width: 185px;
+    height: 66px;
+    max-width: 215px;
   }
 
   .tm-header-actions {
@@ -683,5 +717,31 @@
     align-items: center;
     justify-content: center;
     line-height: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .tm-header-main-inner {
+    padding: 6px 10px 10px;
+    gap: 6px;
+  }
+
+  .tm-header-left {
+    gap: 6px;
+  }
+
+  .tm-brand-logo {
+    height: 58px;
+    max-width: 185px;
+  }
+
+  .tm-header-actions {
+    gap: 5px;
+  }
+
+  .tm-header-action-btn {
+    padding: 0 8px;
+    height: 34px;
+    gap: 4px;
   }
 }

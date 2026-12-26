@@ -41,7 +41,7 @@
   justify-content: center;
   font-size: 13px;
   cursor: pointer;
-  opacity: 0;
+  opacity: 0.88;
   transition: opacity 0.2s ease, background-color 0.18s ease, color 0.18s ease;
 }
 
@@ -107,16 +107,15 @@
 
 .banner-slide-image-mobile {
   width: 100%;
-  aspect-ratio: 2 / 1;
-  max-height: 440px;
+  height: 380px;
   object-fit: cover;
+  object-position: center;
   display: block;
 }
 
 @media (max-width: 1024px) {
   .banner-slide-image-mobile {
-    aspect-ratio: 2 / 1;
-    max-height: 360px;
+    height: 290px;
   }
 }
 

@@ -6,7 +6,7 @@ import "react-toastify/dist/ReactToastify.css";
 // import swal from 'sweetalert';
 import swal from "sweetalert";
 import Swal from "sweetalert2";
-import { Base_Url, getAllProductAPI } from "./Apis";
+import { Base_Url, customerWishlistAPI, getAllProductAPI } from "./Apis";
 import {
   formatVariantSummary,
   getCartItemKey,
@@ -18,6 +18,16 @@ import {
 
 export const Context = createContext();
 
+const readSavedWishlist = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem("customerWishlist") || "[]");
+    if (!Array.isArray(raw)) return [];
+    return Array.from(new Set(raw.filter(Boolean).map((id) => String(id))));
+  } catch {
+    return [];
+  }
+};
+
 const AppContext = ({ children }) => {
   const initialCustomerDetail =
     JSON.parse(localStorage.getItem("customerDetail")) || {};
@@ -26,6 +36,7 @@ const AppContext = ({ children }) => {
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [categories, setCategories] = useState([]);
+  const [wishlistIds, setWishlistIds] = useState(() => readSavedWishlist());
   const catalogPromiseRef = useRef(null);
   const catalogLoadedRef = useRef(false);
   const [ourProduct, setOurProduct] = useState([]);
@@ -441,6 +452,57 @@ const AppContext = ({ children }) => {
     });
   };
 
+  const toggleWishlist = useCallback(async (productId) => {
+    if (!productId) return false;
+    const normalizedId = String(productId);
+    let added = false;
+
+    setWishlistIds((prev) => {
+      const exists = prev.includes(normalizedId);
+      const next = exists
+        ? prev.filter((id) => id !== normalizedId)
+        : [...prev, normalizedId];
+      added = !exists;
+      try {
+        localStorage.setItem("customerWishlist", JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+
+    const customerToken = localStorage.getItem("customerToken");
+    if (customerToken) {
+      try {
+        if (added) {
+          await axios.post(
+            `${Base_Url}${customerWishlistAPI}`,
+            { productId: normalizedId },
+            { headers: { Authorization: `Bearer ${customerToken}` } }
+          );
+        } else {
+          await axios.delete(
+            `${Base_Url}${customerWishlistAPI}/${normalizedId}`,
+            { headers: { Authorization: `Bearer ${customerToken}` } }
+          );
+        }
+      } catch (err) {
+        console.warn("Wishlist sync notice:", err);
+      }
+    }
+
+    return added;
+  }, []);
+
+  const clearWishlist = useCallback(() => {
+    setWishlistIds([]);
+    try {
+      localStorage.setItem("customerWishlist", "[]");
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   return (
     <Context.Provider
       value={{
@@ -460,6 +522,10 @@ const AppContext = ({ children }) => {
         ensureApprovedProducts,
         categories,
         setCategories,
+        wishlistIds,
+        wishlistCount: wishlistIds.length,
+        toggleWishlist,
+        clearWishlist,
         singleItems,
         setSingleItems,
         cartItems,

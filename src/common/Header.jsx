@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import ReactDOMServer from "react-dom/server";
 import Swal from "sweetalert2";
@@ -7,6 +7,7 @@ import {
   FaChevronLeft,
   FaChevronRight,
   FaFacebookSquare,
+  FaHeart,
   FaHome,
   FaInstagram,
   FaMicrophone,
@@ -72,11 +73,18 @@ const Header = ({ onOpenLoginModal }) => {
   const userRole = localStorage.getItem("userRole");
   const currentPath = location.pathname;
 
-  const { cartItems, products: catalogProducts, categories: contextCategories } = useContext(Context);
+  const {
+    cartItems,
+    products: catalogProducts,
+    categories: contextCategories,
+    wishlistCount = 0,
+  } = useContext(Context);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [canScrollNavLeft, setCanScrollNavLeft] = useState(false);
+  const [canScrollNavRight, setCanScrollNavRight] = useState(false);
 
   const navTrackRef = useRef(null);
   const searchRef = useRef(null);
@@ -224,10 +232,23 @@ const Header = ({ onOpenLoginModal }) => {
     navigate("/");
   };
 
+  const updateNavScrollState = useCallback(() => {
+    const el = navTrackRef.current;
+    if (!el) return;
+    setCanScrollNavLeft(el.scrollLeft > 4);
+    setCanScrollNavRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateNavScrollState();
+    window.addEventListener("resize", updateNavScrollState);
+    return () => window.removeEventListener("resize", updateNavScrollState);
+  }, [categories, updateNavScrollState]);
+
   const handleNavScroll = (direction) => {
     if (!navTrackRef.current) return;
     navTrackRef.current.scrollBy({
-      left: direction * 280,
+      left: direction * 320,
       behavior: "smooth",
     });
   };
@@ -431,6 +452,22 @@ const Header = ({ onOpenLoginModal }) => {
               </span>
             </button>
 
+            {wishlistCount > 0 && (
+              <button
+                type="button"
+                className={`tm-header-action-btn tm-wishlist-action-btn ${
+                  currentPath === "/wishlist" ? "active" : ""
+                }`}
+                onClick={() => navigate("/wishlist")}
+                title="My Wishlist"
+                aria-label={`Wishlist (${wishlistCount})`}
+              >
+                <FaHeart className="tm-header-action-icon tm-wishlist-heart-icon" />
+                <span className="tm-header-action-label">Wishlist</span>
+                <span className="tm-wishlist-badge">{wishlistCount}</span>
+              </button>
+            )}
+
             <button
               type="button"
               className="tm-header-action-btn"
@@ -462,18 +499,23 @@ const Header = ({ onOpenLoginModal }) => {
       {/* Desktop Navigation Tabs */}
       <nav className="tm-desktop-nav" aria-label="Main navigation">
         <div className="tm-desktop-nav-inner">
-          {!token && categories.length > 5 && (
+          {!token && (canScrollNavLeft || canScrollNavRight) && (
             <button
               type="button"
               className="tm-nav-scroll-btn"
               onClick={() => handleNavScroll(-1)}
+              disabled={!canScrollNavLeft}
               aria-label="Scroll categories left"
             >
               <FaChevronLeft />
             </button>
           )}
 
-          <ul className="tm-nav-tabs-track" ref={navTrackRef}>
+          <ul
+            className="tm-nav-tabs-track"
+            ref={navTrackRef}
+            onScroll={updateNavScrollState}
+          >
             {!token && (
               <>
                 <li className="tm-nav-tab-item">
@@ -674,11 +716,12 @@ const Header = ({ onOpenLoginModal }) => {
             )}
           </ul>
 
-          {!token && categories.length > 5 && (
+          {!token && (canScrollNavLeft || canScrollNavRight) && (
             <button
               type="button"
               className="tm-nav-scroll-btn"
               onClick={() => handleNavScroll(1)}
+              disabled={!canScrollNavRight}
               aria-label="Scroll categories right"
             >
               <FaChevronRight />
@@ -807,6 +850,22 @@ const Header = ({ onOpenLoginModal }) => {
 
               <div className="tm-drawer-section-label">Services</div>
               <ul className="tm-drawer-list">
+                {(wishlistCount > 0 || customerToken) && (
+                  <li>
+                    <Link
+                      to="/wishlist"
+                      className={`tm-drawer-link ${
+                        currentPath === "/wishlist" ? "active" : ""
+                      }`}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      <span>My Wishlist</span>
+                      {wishlistCount > 0 && (
+                        <span className="tm-wishlist-badge">{wishlistCount}</span>
+                      )}
+                    </Link>
+                  </li>
+                )}
                 <li>
                   <Link
                     to="/pre-order"
